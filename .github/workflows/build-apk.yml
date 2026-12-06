@@ -15,107 +15,42 @@ jobs:
     name: APK ve AAB derle
     runs-on: ubuntu-latest
     timeout-minutes: 40
-
     steps:
       - name: Kaynak kodunu al
         uses: actions/checkout@v4
-
+      - name: Ücretsiz özellik testi
+        run: node tests/free_features_smoke.js
       - name: Java 17 kur
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Android SDK kur
         uses: android-actions/setup-android@v4
-
       - name: Android SDK paketlerini kur
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
-
-      - name: Kaynak ZIP'ini bul ve sürümü doğrula
-        id: project_root
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Sürüm ve izinleri doğrula
         shell: bash
         run: |
           set -euo pipefail
-
-          archive="OlcuDefteri-v2.7.26-ucretsiz-proje-olcu-AI.zip"
-          archive_path="$GITHUB_WORKSPACE/$archive"
-          if [[ ! -f "$archive_path" ]]; then
-            echo "HATA: Depo kökünde beklenen kaynak ZIP bulunamadı: $archive"
-            echo "Depo kökündeki ZIP dosyaları:"
-            find "$GITHUB_WORKSPACE" -maxdepth 1 -type f -name '*.zip' -printf '%f\n' | sort
-            exit 1
-          fi
-          echo "Kullanılan ZIP: $archive"
-
-          source_dir="$RUNNER_TEMP/olcu-defteri-source"
-          mkdir -p "$source_dir"
-          unzip -q "$archive_path" -d "$source_dir"
-
-          app_gradle="$(find "$source_dir" -type f -path '*/app/build.gradle' -print -quit)"
-          if [[ -z "$app_gradle" ]]; then
-            echo "HATA: ZIP içinde app/build.gradle bulunamadı."
-            exit 1
-          fi
-          project_dir="${app_gradle%/app/build.gradle}"
-
-          grep -Eq 'versionCode[[:space:]]+80' "$app_gradle" || {
-            echo "HATA: versionCode 80 bulunamadı."
-            grep -nE 'versionCode|versionName' "$app_gradle" || true
-            exit 1
-          }
-          grep -Eq 'versionName[[:space:]]+"2\.7\.26"' "$app_gradle" || {
-            echo "HATA: versionName 2.7.26 bulunamadı."
-            grep -nE 'versionCode|versionName' "$app_gradle" || true
-            exit 1
-          }
-
-          main_activity="$project_dir/app/src/main/java/com/olcudefteri/app/MainActivity.java"
-          test -f "$main_activity" || {
-            echo "HATA: MainActivity.java bulunamadı."
-            exit 1
-          }
-          grep -Fq 'account reauth failed' "$main_activity" || {
-            echo "HATA: Google yeniden doğrulama düzeltmesi kaynakta bulunamadı."
-            exit 1
-          }
-
-          config="$project_dir/app/src/main/assets/config.json"
-          test -f "$config" || {
-            echo "HATA: config.json bulunamadı."
-            exit 1
-          }
-          python3 - "$config" <<'PY'
+          grep -Fq 'versionCode 80' app/build.gradle
+          grep -Fq 'versionName "2.7.26"' app/build.gradle
+          grep -Fq 'com.google.android.gms.permission.AD_ID' app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
           import json
-          import sys
           from pathlib import Path
-
-          cfg = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          required = ("supabaseUrl", "supabaseAnonKey", "redirectUri", "googleWebClientId")
+          cfg = json.loads(Path('app/src/main/assets/config.json').read_text(encoding='utf-8'))
+          required = ('supabaseUrl', 'supabaseAnonKey', 'redirectUri', 'googleWebClientId')
           missing = [key for key in required if not cfg.get(key)]
           if missing:
-              raise SystemExit("config.json eksik alanlar: " + ", ".join(missing))
-          if not cfg["googleWebClientId"].endswith(".apps.googleusercontent.com"):
-              raise SystemExit("Google Web istemci kimliği geçersiz görünüyor.")
-          print("config.json kontrolü başarılı.")
+              raise SystemExit('config.json eksik alanlar: ' + ', '.join(missing))
+          if not cfg['googleWebClientId'].endswith('.apps.googleusercontent.com'):
+              raise SystemExit('Google Web istemci kimliği geçersiz görünüyor.')
           PY
-
-          if [[ ! -f "$project_dir/settings.gradle" && ! -f "$project_dir/settings.gradle.kts" ]]; then
-            echo "HATA: settings.gradle dosyası bulunamadı."
-            exit 1
-          fi
-
-          echo "ANDROID_PROJECT_DIR=$project_dir" >> "$GITHUB_ENV"
-          echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
-          echo "Kaynak proje: $project_dir"
-          echo "Sürüm: 2.7.26 (80)"
-
       - name: İmzalama anahtarını hazırla
         shell: bash
         env:
@@ -123,20 +58,15 @@ jobs:
         run: |
           set -euo pipefail
           : "${KEYSTORE_B64:?ANDROID_KEYSTORE_BASE64 secret eksik}"
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/olcudefteri-release.jks"
-          test -s "$RUNNER_TEMP/olcudefteri-release.jks"
-          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/olcudefteri-release.jks" >> "$GITHUB_ENV"
-
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$GITHUB_WORKSPACE/olcudefteri-release.jks"
+          test -s "$GITHUB_WORKSPACE/olcudefteri-release.jks"
       - name: Gradle 9.1.0 kur
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --retry-delay 2 \
-            https://services.gradle.org/distributions/gradle-9.1.0-bin.zip \
-            --output "$RUNNER_TEMP/gradle.zip"
-          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --retry-delay 2 https://services.gradle.org/distributions/gradle-9.1.0-bin.zip --output "$RUNNER_TEMP/gradle-9.1.0-bin.zip"
+          unzip -q "$RUNNER_TEMP/gradle-9.1.0-bin.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-9.1.0/bin" >> "$GITHUB_PATH"
-
       - name: APK ve AAB oluştur
         shell: bash
         env:
@@ -148,18 +78,13 @@ jobs:
           : "${ANDROID_KEYSTORE_PASSWORD:?ANDROID_KEYSTORE_PASSWORD secret eksik}"
           : "${ANDROID_KEY_ALIAS:?ANDROID_KEY_ALIAS secret eksik}"
           : "${ANDROID_KEY_PASSWORD:?ANDROID_KEY_PASSWORD secret eksik}"
-
-          gradle --version
-          gradle --no-daemon --stacktrace \
-            -p "$ANDROID_PROJECT_DIR" \
-            clean assembleRelease bundleRelease
-
+          gradle --no-daemon --stacktrace clean assembleRelease bundleRelease
       - name: APK ve AAB dosyalarını yükle
         uses: actions/upload-artifact@v4
         with:
           name: OlcuDefteri-v2.7.26-release
           path: |
-            ${{ steps.project_root.outputs.project_dir }}/app/build/outputs/apk/release/app-release.apk
-            ${{ steps.project_root.outputs.project_dir }}/app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
