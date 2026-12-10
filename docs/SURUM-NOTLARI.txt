@@ -1,3 +1,7 @@
+Ölçü Defteri 2.8.1 (versionCode 82)
+- Google girişi: telefonun hesap seçicisi "[16] Account reauth failed" verdiğinde artık hata ekranında kalmıyor, tarayıcıyla güvenli girişe otomatik geçiyor.
+- Giriş ekranına "Tarayıcı ile Google girişi" yedek butonu eklendi.
+
 Ölçü Defteri 2.8.0 (versionCode 81)
 
 Yenilikler

@@ -531,8 +531,21 @@ public class MainActivity extends Activity {
                         }
                         @Override public void onError(GetCredentialException e) {
                             if (!completed.compareAndSet(false, true)) return;
-                            String message = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
-                            queueNativeGoogleResult("{\"ok\":false,\"error\":" + JSONObject.quote("Google giriş hatası (hesap seçimi) — " + message) + "}");
+                            String raw = e.getMessage() == null ? "" : e.getMessage();
+                            String lower = raw.toLowerCase(java.util.Locale.ROOT);
+                            boolean userCancelled = e instanceof androidx.credentials.exceptions.GetCredentialCancellationException
+                                    && (lower.contains("cancelled by the user") || lower.contains("canceled by the user"))
+                                    && !lower.contains("reauth");
+                            if (userCancelled) {
+                                queueNativeGoogleResult("{\"ok\":false,\"error\":\"Google girişi iptal edildi.\"}");
+                                return;
+                            }
+                            // [16] Account reauth failed vb.: telefondaki Google hesap seçicisi bu uygulama için
+                            // kimlik veremiyor (çoğunlukla imza sertifikası SHA-1 kaydı). Tarayıcıyla girişe geç.
+                            String message = e.getClass().getSimpleName() + (raw.isEmpty() ? "" : ": " + raw);
+                            android.util.Log.w("OlcuDefteriAuth", "Google button flow failed, falling back to browser: " + message);
+                            queueNativeGoogleResult("{\"ok\":false,\"next\":\"browser\",\"error\":"
+                                    + JSONObject.quote("Telefonun Google hesap seçicisi giriş yapamadı. Tarayıcıdan güvenli giriş açılıyor...") + "}");
                         }
                     });
         } catch (Exception e) {

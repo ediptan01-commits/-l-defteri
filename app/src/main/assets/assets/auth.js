@@ -191,7 +191,7 @@ window.authNativeGoogleResult=function(raw){
   try{
     const payload=typeof raw==='string'?JSON.parse(raw):raw;
     if(payload?.next==='browser'){
-      authMsg('Google uygulama içi hesap seçicisi yanıt vermedi. Tarayıcıdan güvenli giriş açılıyor...',true);
+      authMsg(payload.error||'Google uygulama içi hesap seçicisi yanıt vermedi. Tarayıcıdan güvenli giriş açılıyor...',true);
       if(window.AndroidAuth&&AndroidAuth.startBrowserGoogleSignIn){AndroidAuth.startBrowserGoogleSignIn();return;}
       authMsg('Google girişi başlatılamadı. Lütfen tekrar deneyin.');return;
     }
@@ -277,6 +277,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   await loadAuthConfig();
   const google=document.getElementById('googleBtn'); if(google){google.type='button';google.onclick=googleLogin;}
   document.getElementById('syncBtn')?.addEventListener('click',syncData);
+  document.getElementById('googleBrowserBtn')?.addEventListener('click',()=>{if(!authConfigured())return authMsg('Google girişi için Supabase bağlantısı hazır değil.');authMsg('Tarayıcıdan güvenli Google girişi açılıyor...',true);if(window.AndroidAuth&&AndroidAuth.startBrowserGoogleSignIn){AndroidAuth.startBrowserGoogleSignIn();return;}googleLogin();});
   document.getElementById('logoutBtn')?.addEventListener('click',()=>{saveAuthSession(null);authMsg('Çıkış yapıldı.');show('welcome');});
   document.getElementById('deleteAccountBtn')?.addEventListener('click',deleteAccount);
   document.getElementById('accountBtn')?.addEventListener('click',authShow);
