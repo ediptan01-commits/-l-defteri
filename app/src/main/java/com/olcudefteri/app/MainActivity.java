@@ -68,6 +68,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 703;
     private WebView web;
     private AdView bannerAdView;
+    private boolean bannerLoaded = false;
+    private int lastNavInset = 0;
     private InterstitialAd interstitialAd;
     private int contentTransitionsSinceInterstitial = 0;
     private boolean interstitialShowing = false;
@@ -150,6 +152,10 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
         bannerAdView.setVisibility(View.GONE);
+        bannerAdView.setAdListener(new com.google.android.gms.ads.AdListener() {
+            @Override public void onAdLoaded() { bannerLoaded = true; applyBottomLayout(); }
+            @Override public void onAdFailedToLoad(LoadAdError error) { bannerLoaded = false; applyBottomLayout(); }
+        });
         root.addView(bannerAdView, adLp);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = android.os.Build.VERSION.SDK_INT >= 30
@@ -161,12 +167,13 @@ public class MainActivity extends Activity {
             top = Math.max(top, getStatusBarHeight());
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) web.getLayoutParams();
             lp.topMargin = top;
-            lp.bottomMargin = bottom + (int) (50 * getResources().getDisplayMetrics().density);
             lp.leftMargin = 0;
             lp.rightMargin = 0;
             web.setLayoutParams(lp);
-            final int b = bottom;
-            web.post(() -> web.evaluateJavascript("document.documentElement.style.setProperty(\'--android-nav-bottom\',\'"+b+"px\')", null));
+            lastNavInset = bottom;
+            applyBottomLayout();
+            // WebView zaten gezinme çubuğunun üstünde bittiği için sayfaya ek alt boşluk gerekmez.
+            web.post(() -> web.evaluateJavascript("document.documentElement.style.setProperty('--android-nav-bottom','0px')", null));
             return insets;
         });
         web.setWebViewClient(new WebViewClient() {
@@ -193,6 +200,7 @@ public class MainActivity extends Activity {
                     if (bannerAdView != null) {
                         bannerAdView.setVisibility(pro ? View.GONE : View.VISIBLE);
                         if (!pro && mobileAdsInitialized) bannerAdView.loadAd(new AdRequest.Builder().build());
+                        applyBottomLayout();
                     }
                 });
             }
@@ -728,6 +736,23 @@ public class MainActivity extends Activity {
             }
             getWindow().getDecorView().setSystemUiVisibility(flags);
         }
+    }
+
+    /** WebView'in altında yalnızca reklam gerçekten görünüyorsa reklam yüksekliği kadar yer bırakır. */
+    private void applyBottomLayout() {
+        runOnUiThread(() -> {
+            if (web == null) return;
+            boolean adShown = bannerAdView != null && bannerLoaded && bannerAdView.getVisibility() == View.VISIBLE;
+            int adHeight = adShown ? Math.max(bannerAdView.getHeight(), (int) (50 * getResources().getDisplayMetrics().density)) : 0;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) web.getLayoutParams();
+            lp.bottomMargin = lastNavInset + adHeight;
+            web.setLayoutParams(lp);
+            if (bannerAdView != null) {
+                FrameLayout.LayoutParams alp = (FrameLayout.LayoutParams) bannerAdView.getLayoutParams();
+                alp.bottomMargin = lastNavInset;
+                bannerAdView.setLayoutParams(alp);
+            }
+        });
     }
 
     private int getStatusBarHeight() {

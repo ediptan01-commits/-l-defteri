@@ -1,3 +1,7 @@
+Ölçü Defteri 2.9.1 (versionCode 84)
+- Alt menünün altındaki büyük boşluk giderildi: gezinme çubuğu boşluğu iki kez (ve fiziksel piksel olarak) ekleniyordu.
+- Reklam alanı yalnızca reklam gerçekten yüklendiğinde ayrılıyor; reklam yoksa veya Pro'da boşluk kalmıyor.
+
 Ölçü Defteri 2.9.0 (versionCode 83)
 - Yeni arayüz: sade ana ekran (proje seçici, özet sayılar, şerit metre görünümlü "Yeni ölçü", 6 kısayol, son ölçüler),
   5 öğeli alt menü (ortada Yeni ölçü), tutarlı renk ve buton sistemi, büyük harf yerine okunaklı yazım.
