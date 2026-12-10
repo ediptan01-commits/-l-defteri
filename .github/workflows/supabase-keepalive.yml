@@ -29,9 +29,9 @@ jobs:
           key=$(python3 -c "import json;print(json.load(open('$cfg'))['supabaseAnonKey'])")
           # Anon (herkese açık) anahtarla tek satırlık okuma; RLS nedeniyle boş liste döner ama veritabanı çalışmış sayılır.
           code=$(curl -s -o /tmp/out.txt -w '%{http_code}' --max-time 30 \
-            -H "apikey: $key" -H "Authorization: Bearer $key" \
+            -H "apikey: $key" \
             "$url/rest/v1/user_data?select=user_id&limit=1" || echo 000)
-          echo "HTTP $code"
+          echo "HTTP $code"; head -c 300 /tmp/out.txt; echo
           if [[ "$code" == "000" || "$code" -ge 500 ]]; then
             echo "::error::Supabase yanıt vermedi (HTTP $code). Proje duraklatılmış olabilir: supabase.com/dashboard üzerinden 'Resume project'."
             exit 1
