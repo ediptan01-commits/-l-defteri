@@ -44,7 +44,8 @@ android {
 
     buildTypes {
         release {
-            if (hasReleaseKey) signingConfig signingConfigs.release
+            // Anahtar yoksa (CI testleri) debug anahtarıyla imzala ki emülatöre kurulabilsin.
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
