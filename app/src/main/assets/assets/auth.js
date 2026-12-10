@@ -43,8 +43,10 @@ async function restoreAuthSession(){
     if(!user){try{user=await supa('/auth/v1/user',{headers:{'Authorization':'Bearer '+j.access_token}});}catch(_){}}
     saveAuthSession({email:user?.email||authSession.email||'Hesap',access_token:j.access_token,refresh_token:j.refresh_token||authSession.refresh_token,user:user||authSession.user||null});
     authMsg('Hesabın otomatik olarak açıldı.',true);
-  }catch(_){
-    saveAuthSession(null);
+  }catch(e){
+    // Yalnızca sunucu oturumu gerçekten reddederse çıkış yap. İnternet yoksa oturum ve veriler yerinde kalsın.
+    if(e&&(e.status===400||e.status===401||e.status===403))saveAuthSession(null);
+    else{updateAccountButton();renderAuth();}
   }
 }
 function goGuest(){
@@ -59,7 +61,7 @@ async function supa(path,opts={}){
   const j=await r.json().catch(()=>({}));
   if(!r.ok){
     const msg=j.msg||j.message||j.error_description||j.error||`Sunucu hatası (${r.status})`;
-    throw new Error(msg);
+    const err=new Error(msg);err.status=r.status;throw err;
   }
   return j;
 }
@@ -138,29 +140,42 @@ async function handleEmailCallback(uri){
   return false;
 }
 
+let syncRunning=null,syncAgain=false;
+async function fetchRemoteData(uid){
+  const remote=await supa('/rest/v1/user_data?select=data,updated_at&user_id=eq.'+encodeURIComponent(uid),{headers:{'Authorization':'Bearer '+authSession.access_token}});
+  const row=Array.isArray(remote)?remote[0]:null;
+  return row?.data&&Array.isArray(row.data.projects)?row.data:null;
+}
+// Kayıt bazlı senkronizasyon: buluttaki veriyi çek, cihazdakiyle öğe öğe birleştir, sonucu iki tarafa da yaz.
 async function syncData(showSuccess=false){
   if(!authSession?.access_token)return authMsg('Önce giriş yap.');
   if(!authConfigured())return authMsg('Bulut yedekleme için Supabase bağlantısı gerekli.');
   const uid=authSession.user?.id||authSession.user_id;
   if(!uid)return authMsg('Hesap kimliği alınamadı. Lütfen tekrar giriş yap.');
-  try{
-    const payload={user_id:uid,data:window.getAppData?window.getAppData():{},updated_at:new Date().toISOString()};
-    await supa('/rest/v1/user_data?on_conflict=user_id',{
-      method:'POST',headers:{'Authorization':'Bearer '+authSession.access_token,'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(payload)
-    });
-    if(showSuccess)authMsg('Veriler buluta kaydedildi.',true);
-  }catch(e){authMsg(e.message);}
+  if(syncRunning){syncAgain=true;return syncRunning;}
+  syncRunning=(async()=>{
+    try{
+      const remote=await fetchRemoteData(uid);
+      // Ağ beklenirken yapılan düzenlemeler de dahil olsun diye birleştirme await'ten sonra yapılır.
+      const local=window.stampAppData?window.stampAppData():(window.getAppData?window.getAppData():{projects:[]});
+      const merged=remote&&window.OdSync?window.OdSync.mergeData(local,remote):local;
+      if(merged!==local&&window.setAppData)window.setAppData(merged);
+      const payload={user_id:uid,data:window.getAppData?window.getAppData():merged,updated_at:new Date().toISOString()};
+      await supa('/rest/v1/user_data?on_conflict=user_id',{
+        method:'POST',headers:{'Authorization':'Bearer '+authSession.access_token,'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(payload)
+      });
+      if(showSuccess)authMsg('Veriler buluttaki kayıtlarla birleştirildi ve kaydedildi.',true);
+    }catch(e){if(showSuccess)authMsg(e.message);}
+    finally{syncRunning=null;if(syncAgain){syncAgain=false;setTimeout(()=>syncData(false),300);}}
+  })();
+  return syncRunning;
 }
 async function restoreCloudDataIfNeeded(){
   const uid=authSession?.user?.id||authSession?.user_id;
   if(!uid||!authSession?.access_token||!authConfigured())return;
-  try{
-    const remote=await supa('/rest/v1/user_data?select=data,updated_at&user_id=eq.'+encodeURIComponent(uid),{headers:{'Authorization':'Bearer '+authSession.access_token}});
-    const row=Array.isArray(remote)?remote[0]:null;
-    const local=window.getAppData?window.getAppData():null;
-    const localEmpty=!local?.projects?.length;
-    if(row?.data&&localEmpty&&window.setAppData){window.setAppData(row.data);authMsg('Bulut verilerin geri yüklendi.',true);}
-  }catch(_){ }
+  const hadProjects=!!(window.getAppData&&window.getAppData()?.projects?.length);
+  await syncData(false);
+  if(!hadProjects&&window.getAppData&&window.getAppData()?.projects?.length)authMsg('Bulut verilerin geri yüklendi.',true);
 }
 
 function googleLogin(){

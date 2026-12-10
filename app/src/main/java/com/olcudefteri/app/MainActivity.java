@@ -74,6 +74,8 @@ public class MainActivity extends Activity {
     private boolean mobileAdsInitialized = false;
     private boolean printScreenOpen = false;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri pendingCameraUri;
+    private FileBridge fileBridge;
     private String pendingAuthUri = null;
     private String pendingAuthVerifier = null;
     private String pendingNativeGoogleResult = null;
@@ -82,22 +84,38 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
+        fileBridge = new FileBridge(this);
         WebView.setWebContentsDebuggingEnabled(false);
         WebChromeClient chrome = new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
-                Intent intent;
-                try {
-                    intent = params.createIntent();
-                } catch (Exception e) {
-                    intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType("image/*");
+                pendingCameraUri = null;
+                String[] accept = params.getAcceptTypes();
+                boolean wantsImage = false;
+                if (accept != null) for (String a : accept) if (a != null && a.startsWith("image")) wantsImage = true;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                // Yedek dosyası (JSON) seçilebilsin: yalnızca görsel isteniyorsa image/* kullan.
+                pick.setType(wantsImage ? "image/*" : "*/*");
+                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false);
+                Intent intent = pick;
+                if (wantsImage) {
+                    try {
+                        pendingCameraUri = fileBridge.newCameraUri();
+                        Intent camera = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        camera.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, pendingCameraUri);
+                        camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        camera.setClipData(android.content.ClipData.newRawUri("foto", pendingCameraUri));
+                        if (params.isCaptureEnabled()) {
+                            intent = camera;
+                        } else {
+                            intent = Intent.createChooser(pick, "Fotoğraf");
+                            intent.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
+                        }
+                    } catch (Exception e) { pendingCameraUri = null; }
                 }
-                intent.setType("image/*");
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false);
                 try {
                     startActivityForResult(intent, REQ_FILE);
                     return true;
@@ -165,6 +183,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new AuthBridge(), "AndroidAuth");
         web.addJavascriptInterface(new SystemBarsBridge(), "AndroidSystemBars");
         web.addJavascriptInterface(new AdsBridge(), "AndroidAds");
+        web.addJavascriptInterface(fileBridge, "AndroidFiles");
         billingManager = new BillingManager(this, new BillingManager.Callback() {
             @Override public void onReady(String price) { sendJs("window.billingReady && window.billingReady(" + JSONObject.quote(price) + ")"); }
             @Override public void onSubscriptionReady(String monthlyPrice, String yearlyPrice) { sendJs("window.billingSubscriptionsReady && window.billingSubscriptionsReady(" + JSONObject.quote(monthlyPrice) + "," + JSONObject.quote(yearlyPrice) + ")"); }
@@ -275,6 +294,10 @@ public class MainActivity extends Activity {
                     results = new Uri[]{data.getData()};
                 }
             }
+            if (results == null && resultCode == RESULT_OK && pendingCameraUri != null) {
+                results = new Uri[]{pendingCameraUri};
+            }
+            pendingCameraUri = null;
             fileCallback.onReceiveValue(results);
             fileCallback = null;
         }
@@ -305,6 +328,12 @@ public class MainActivity extends Activity {
 
     public class NativePrintBridge {
         @JavascriptInterface public void printReport(String text) {
+            String safe = text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            printHtml("<!doctype html><html><head><meta charset='utf-8'><style>body{font-family:sans-serif;padding:24px;font-size:12pt;line-height:1.5}h1{font-size:18pt}pre{white-space:pre-wrap;font-family:sans-serif}</style></head><body><h1>Ölçü Defteri</h1><pre>" + safe + "</pre></body></html>");
+        }
+        /** Hazır HTML belgesini (teklif/hakediş, rapor) A4 PDF olarak yazdırır. */
+        @JavascriptInterface public void printHtml(String documentHtml) {
+            final String html = documentHtml == null ? "" : documentHtml;
             runOnUiThread(() -> {
                 WebView printWeb = new WebView(MainActivity.this);
                 WebSettingsCompat.configure(printWeb);
@@ -320,8 +349,6 @@ public class MainActivity extends Activity {
                         pm.print("Ölçü Defteri - " + activePrintTitle(), view.createPrintDocumentAdapter("Ölçü Defteri"), attrs);
                     }
                 });
-                String safe = text == null ? "" : text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-                String html = "<!doctype html><html><head><meta charset='utf-8'><style>body{font-family:sans-serif;padding:24px;font-size:12pt;line-height:1.5}h1{font-size:18pt}pre{white-space:pre-wrap;font-family:sans-serif}</style></head><body><h1>Ölçü Defteri</h1><pre>" + safe + "</pre></body></html>";
                 printWeb.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
             });
         }

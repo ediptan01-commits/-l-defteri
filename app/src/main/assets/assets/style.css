@@ -255,3 +255,5 @@ nav{bottom:0;}
 .proPurchaseCard small{display:block;margin-top:10px;line-height:1.4}
 
 /* Bildirim kartlari app.js icindeki od-toast bileşeninde tanimlidir. */
+
+.photoMissing{display:grid;place-items:center;aspect-ratio:1;border-radius:12px;background:#f3f4f6;color:#6b7280;font-size:12px;text-align:center;padding:8px}
