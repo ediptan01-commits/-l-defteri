@@ -1,0 +1,147 @@
+/*
+ * Ölçü Defteri — tasarım katmanı (style.css'ten sonra yüklenir).
+ * Fikir: şantiye. Beton gri zemin, grafit yazı, tek vurgu şerit metre sarısı (yalnızca ana eylem).
+ * Ölçü sayıları büyük ve hizalı rakamlı; etiketler cümle düzeninde, büyük harf yok.
+ */
+:root{
+  --ink:#1C2430; --ink-2:#465264; --muted:#6B7684; --bg:#ECEEF1; --surface:#FFFFFF; --line:#D9DEE4;
+  --tape:#FFC20E; --tape-dark:#E0A800; --blue:#1F5FAD; --danger:#C62828; --ok:#2E7D32;
+  --r-lg:16px; --r-md:12px; --r-sm:10px;
+  --nav-h:64px;
+  color-scheme:light;
+}
+html body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Roboto","Segoe UI",sans-serif;font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent;padding-bottom:calc(var(--nav-h) + 24px + var(--android-nav-bottom,0px))}
+body main{max-width:640px;padding:12px 16px 8px}
+body h2{font-size:22px;font-weight:750;letter-spacing:-.01em;margin:8px 0 4px}
+body h3{font-size:17px;font-weight:700;margin:2px 0 8px}
+body .muted,body .quick,body .bookHint{color:var(--muted);font-size:14px}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Yüzeyler */
+body .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none;padding:16px;margin:12px 0}
+
+/* Butonlar */
+body .save,body .report,body .voice,body .dangerBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:var(--r-md);font-size:16px;font-weight:650;letter-spacing:0;text-transform:none;margin-top:10px;padding:12px 16px;cursor:pointer}
+body .save{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+body .report{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+body .voice{background:#E9EDF3;color:var(--ink);border:1px solid var(--line)}
+body .dangerBtn{background:#FFF;color:var(--danger);border:1px solid #F1C4C4}
+body .save:active,body .report:active,body .voice:active{transform:scale(.99)}
+body .back{color:var(--blue);font-weight:600;font-size:16px;padding:8px 0;background:none;border:0}
+body .textBtn{border:0;background:none;color:var(--blue);font-weight:650;font-size:15px;padding:6px 0}
+body .miniBtn{background:#E7EEF8;color:var(--blue)}
+:focus-visible{outline:3px solid #8DB4E8;outline-offset:2px}
+
+/* Form */
+body input,body select,body textarea{border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;color:var(--ink);font-size:16px;padding:12px}
+body input:focus,body select:focus,body textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px #1F5FAD22}
+body .fieldLabel{color:var(--ink-2);font-size:13px;font-weight:600;margin-top:12px;display:block}
+body .measure input{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+body .calc{background:var(--ink);color:#fff;border-radius:var(--r-md);font-variant-numeric:tabular-nums;font-weight:700}
+
+/* ---------- Ana ekran ---------- */
+.projBar{display:flex;gap:8px;align-items:stretch;margin:4px 0 10px}
+.projSwitch{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 14px;color:var(--ink)}
+.projSwitch small{grid-column:1;color:var(--muted);font-size:12px}
+.projSwitch b{grid-column:1;font-size:19px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.projSwitch .chev{grid-column:2;grid-row:1/3;align-self:center;color:var(--muted);font-size:18px}
+.projManage{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r-lg);padding:0 14px;font-weight:650;font-size:14px}
+body .projectPicker{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:6px;margin:-4px 0 10px;box-shadow:0 10px 30px #1C243024}
+body .projectPicker button{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;border-radius:var(--r-sm);padding:12px;text-align:left;color:var(--ink);font-size:16px}
+body .projectPicker button.on{background:#EEF3FA}
+body .projectPicker button small{color:var(--muted)}
+body .projectPicker .pickNew{color:var(--blue);font-weight:650;border-top:1px solid var(--line);border-radius:0}
+
+.statStrip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.statStrip::-webkit-scrollbar{display:none}
+.stat{flex:1 0 auto;min-width:84px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px}
+.stat b{display:block;font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat small{color:var(--muted);font-size:13px}
+.stat.money b{color:var(--ok)}
+.statEmpty{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px}
+.statEmpty b{font-size:18px}.statEmpty small{display:block;color:var(--muted);margin-top:4px}
+
+/* Tek vurgu: şerit metre gibi "Yeni ölçü" */
+.tapeBtn{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:0 18px 8px;border:0;border-radius:var(--r-md);background:var(--tape);color:var(--ink);font-size:20px;font-weight:800;overflow:hidden;box-shadow:inset 0 -2px 0 var(--tape-dark)}
+.tapeBtn .ic{width:28px;height:28px;stroke-width:2.6}
+.tapeBtn::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 50px) bottom left/100% 12px no-repeat,
+             repeating-linear-gradient(90deg,var(--ink) 0 1.5px,transparent 1.5px 10px) bottom left/100% 6px no-repeat;opacity:.75}
+.tapeBtn:active{background:var(--tape-dark)}
+
+.homeGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.hTile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:72px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;color:var(--ink)}
+.hTile .ic{grid-row:1/3;color:var(--blue)}
+.hTile b{font-size:15px;font-weight:700;line-height:1.2}
+.hTile small{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;min-height:1em}
+.hTile:active,.projSwitch:active{background:#F4F6F9}
+
+body .aiHomeCard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;margin:12px 0;box-shadow:none}
+body .aiHomeCard label{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+body .aiHomeInput{display:flex;gap:8px;align-items:stretch;background:none;border:0;padding:0}
+body .aiHomeInput textarea{min-height:48px;height:48px;margin:0;resize:none;font-family:inherit;font-size:15px}
+body .aiHomeInput button{flex:none;width:48px;border:0;border-radius:var(--r-sm);background:var(--ink);color:#fff;display:grid;place-items:center}
+
+.sectionHead{display:flex;justify-content:space-between;align-items:baseline}
+.homeList h2{font-size:18px;margin:0 0 6px}
+.mRow,.sumRow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;text-align:left;color:var(--ink)}
+.mRow:first-child,.sumRow:first-child{border-top:0}
+.mRow b,.sumRow b{display:block;font-size:15px}
+.mRow small,.sumRow small{display:block;color:var(--muted);font-size:13px}
+.mRow small.f{color:var(--ink-2);font-variant-numeric:tabular-nums}
+.mRow strong,.sumRow strong{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.sumRow strong{font-size:16px}
+.mRow strong span{font-size:13px;font-weight:600;color:var(--muted);margin-left:3px}
+.emptyLine{color:var(--muted);padding:10px 0;font-size:14px}
+
+/* ---------- Alt menü ---------- */
+body nav.tabBar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--android-nav-bottom,0px));padding-bottom:var(--android-nav-bottom,0px);display:grid!important;grid-template-columns:repeat(5,1fr);align-items:center;background:var(--surface);border-top:1px solid var(--line);z-index:20}
+body.welcome-mode nav.tabBar{display:none!important}
+body nav.tabBar button{min-width:0;height:100%;border:0;background:none;color:var(--ink-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:0}
+body nav.tabBar button small{font-size:12px;font-weight:600}
+body nav.tabBar button.active{color:var(--ink)}
+body nav.tabBar button.active .ic{stroke-width:2.4}
+body nav.tabBar .tabNew{justify-self:center;width:56px;height:56px;border-radius:50%;background:var(--tape);color:var(--ink);transform:translateY(-12px);box-shadow:0 4px 14px #1C243033,inset 0 -2px 0 var(--tape-dark)}
+body nav.tabBar .tabNew .ic{width:28px;height:28px;stroke-width:2.6}
+body nav.tabBar #accountBtn.signedIn .ic{color:var(--blue)}
+body .bottomTools{display:none!important}
+
+/* ---------- Diğer ekranlar ---------- */
+body .tiles{gap:10px}
+body .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none;font-weight:700;color:var(--ink);min-height:72px}
+body .tile small{color:var(--muted);font-weight:400}
+body .bookHead{align-items:flex-start;gap:12px}
+body .bookHead button,#clear{background:#fff;color:var(--danger);border:1px solid #F1C4C4;border-radius:var(--r-sm);font-weight:650;padding:8px 12px}
+body .projectRow,body .taskItem,body .noteItem{border-color:var(--line)}
+body .projectRow{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:12px;margin:8px 0;box-shadow:none}
+body .projectActions button{border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);padding:8px 10px;font-weight:650;color:var(--ink)}
+body .projectActions .deleteProject{color:var(--danger);border-color:#F1C4C4}
+body .taskItem button,body .noteItem button,body .photo button{border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);padding:6px 10px;color:var(--danger)}
+body .googleBtn{min-height:52px;border-radius:var(--r-md);font-weight:650;text-transform:none}
+body .aiMode{background:#EEF3FA;color:var(--blue);border-radius:var(--r-sm);padding:8px 10px;font-weight:600;font-size:14px}
+body .calcKeys button{border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);font-size:20px;font-weight:650;min-height:54px;color:var(--ink)}
+body .bigCalc{font-variant-numeric:tabular-nums}
+body .proPurchaseCard{background:var(--surface);border:1px solid var(--line)}
+body .quote{background:#F7F8FA;border:1px solid var(--line);border-radius:var(--r-md);font-variant-numeric:tabular-nums}
+body .line,body .total{border-color:var(--line);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (min-width:700px){.homeGrid{grid-template-columns:repeat(3,1fr)}}
+body .projBar>button{margin:0;height:auto;min-height:60px}
+.sectionHead{gap:12px}.sectionHead h2{flex:1;min-width:0}.sectionHead .textBtn{flex:none;width:auto;margin:0}
+body .bookHead button,#clear{white-space:nowrap;flex:none}
+body .card>input:first-child,body .card>select:first-child{margin-top:0}
+body .paperBookHeader span,body .homeNotebookHeader span{text-transform:none;letter-spacing:0}
+/* İş kalemi seçimi */
+body .measureGroup{border:1px solid var(--line);box-shadow:none;border-radius:var(--r-lg)}
+body .measureGroupBtn{background:var(--surface);color:var(--ink);font-weight:750;font-size:18px;min-height:64px}
+body .measureGroupBtn b{color:var(--blue);font-weight:500}
+body .measureItem{font-weight:650;color:var(--ink);min-height:52px}
+body .parentBtn{background:#F6F8FA}
+body .measureItem small{font-size:12px}
+body #pro .textBtn{display:block;margin:10px auto 0}
+body #entryCat{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+body #entry .measure{margin-top:12px}
+body #entry .calc{margin-top:14px;font-size:20px;padding:14px}
+body #entry select#unit{margin-top:6px}
+body #entry .calc{background:#F3F5F8;color:var(--ink);border:1px solid var(--line)}
+.logoPreview[data-note]::after{content:attr(data-note);display:block;color:var(--muted);font-size:13px}

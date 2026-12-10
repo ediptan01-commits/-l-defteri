@@ -1,3 +1,11 @@
+Ölçü Defteri 2.9.0 (versionCode 83)
+- Yeni arayüz: sade ana ekran (proje seçici, özet sayılar, şerit metre görünümlü "Yeni ölçü", 6 kısayol, son ölçüler),
+  5 öğeli alt menü (ortada Yeni ölçü), tutarlı renk ve buton sistemi, büyük harf yerine okunaklı yazım.
+- Ölçü giriş ekranı: birim en üstte, anlık sonuç Kaydet'in hemen üstünde.
+- Teklif ve hakediş ekranı kullanım sırasına göre düzenlendi; satın alma kartı en alta alındı.
+- Pro: belgelerde firma logosu ve "Ölçü Defteri ile hazırlandı" notunun kaldırılması (ücretsiz sürümde tüm özellikler açık).
+- Google girişi: giriş sunucusuna ulaşılamıyorsa tarayıcıda boş sayfa açmak yerine net mesaj gösteriliyor.
+
 Ölçü Defteri 2.8.1 (versionCode 82)
 - Google girişi: telefonun hesap seçicisi "[16] Account reauth failed" verdiğinde artık hata ekranında kalmıyor, tarayıcıyla güvenli girişe otomatik geçiyor.
 - Giriş ekranına "Tarayıcı ile Google girişi" yedek butonu eklendi.

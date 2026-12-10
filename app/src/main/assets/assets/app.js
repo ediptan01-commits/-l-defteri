@@ -91,6 +91,7 @@ function show(id,push=true){
   const previousScreen=currentScreen;
   if(push && id!==currentScreen){history.pushState({screen:id},'', '#'+id);}
   currentScreen=id;
+  try{document.querySelectorAll('nav.tabBar button').forEach(b=>b.classList.toggle('active',b.dataset.go===id||(b.id==='accountBtn'&&id==='auth')||(b.dataset.go==='categories'&&['areas','entry'].includes(id))))}catch(_){}
   if(id!==previousScreen && ['home','projects','categories','ai','book','notes','tasks'].includes(id)){
     try{window.AndroidAds?.onContentTransition?.();}catch(_){}
   }
@@ -158,7 +159,7 @@ let openMeasureSub='';
 function openMeasurement(category,itemArea,label,facade=''){
   cat=category; area=itemArea; workItem=label; selectedFacade=facade||'';
   const isInterior=category==='İç Cephe';
-  $('entryCat').textContent='YENİ ÖLÇÜ';
+  $('entryCat').textContent='Yeni ölçü';
   $('entryArea').textContent=`${category} - ${label}`;
   $('workItemWrap').textContent=category==='Dış Cephe'
     ? ('Cephe: '+(selectedFacade||'Seçilmedi'))
@@ -284,76 +285,53 @@ let rec={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),cat,area:cat
   show('book')
 };
 function renderHome(){
- let p=activeProject();
- const rp=$('recentProject');
- if(rp) rp.innerHTML=p?`<div class="recentProjectLabel">AKTİF PROJE</div><div class="recentProjectName">${esc(p.name)}</div>`:'';
- const btn=$('projectSelectBtn'); if(btn)btn.textContent='PROJE SEÇ ▼';
+ const p=activeProject();
+ const fmtQ=v=>Number(v||0).toLocaleString('tr-TR',{maximumFractionDigits:2});
+ const fmtTL=v=>Number(v||0).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:0})+' ₺';
+ const nameEl=$('homeProjectName'); if(nameEl)nameEl.textContent=p?p.name:'Proje seç';
  const picker=$('projectPicker');
  if(picker){
-   picker.innerHTML=data.projects.length?data.projects.map(x=>`<button data-pick-project="${esc(x.id)}">${esc(x.name)}${x.id===data.activeId?' ✓':''}</button>`).join(''):'<div class="muted">Henüz proje yok.</div>';
+   picker.innerHTML=(data.projects.length?data.projects.map(x=>`<button data-pick-project="${esc(x.id)}" class="${x.id===data.activeId?'on':''}"><b>${esc(x.name)}</b><small>${x.records.length} ölçü</small></button>`).join(''):'<div class="muted">Henüz proje yok.</div>')+'<button data-new-project class="pickNew">＋ Yeni proje</button>';
    picker.querySelectorAll('[data-pick-project]').forEach(b=>b.onclick=()=>{data.activeId=b.dataset.pickProject;save();picker.classList.add('hide');renderHome()});
+   picker.querySelector('[data-new-project]')?.addEventListener('click',()=>{picker.classList.add('hide');show('projects');setTimeout(()=>$('newProjectName')?.focus(),50)});
  }
+ const setCount=(id,t)=>{const el=$(id);if(el)el.textContent=t};
+ const stats=$('homeStats');
  if(!p){
-   $('recent').innerHTML='<div class="emptyBook"><b>Henüz aktif proje yok.</b><small>Ölçü eklemek için önce bir proje oluştur.</small></div>';
-   $('homeSummary').innerHTML='<div class="muted">Proje oluşturduğunda ölçü, not ve işlerin burada özetlenecek.</div>';
+   if(stats)stats.innerHTML='<div class="statEmpty"><b>Önce bir proje oluştur</b><small>Her şantiye veya müşteri için ayrı proje aç; ölçüler, notlar ve teklifler o projede toplanır.</small><button class="save" id="homeCreateProject">Proje oluştur</button></div>';
+   $('homeCreateProject')?.addEventListener('click',()=>show('projects'));
+   ['cntBook','cntNotes','cntTasks','cntQuote'].forEach(id=>setCount(id,''));
+   $('recent').innerHTML='<div class="emptyLine">Ölçüler burada listelenecek.</div>';
+   $('homeSummary').innerHTML='<div class="emptyLine">İş kalemi toplamları burada görünecek.</div>';
    return;
  }
- const recent=p.records.slice().reverse().slice(0,24);
- const groups=[];
- const groupMap=new Map();
- recent.forEach(r=>{
-   const key=`${r.cat}||${r.workItem||r.cat}`;
-   if(!groupMap.has(key)){const g={cat:r.cat,workItem:r.workItem||r.cat,records:[]};groupMap.set(key,g);groups.push(g);}
-   groupMap.get(key).records.push(r);
- });
- $('recent').innerHTML=groups.length?`<div class="homeNotebook">
-   <div class="homeNotebookHeader"><span>SON ÖLÇÜLER</span><b>${esc(p.name)}</b></div>
-   <div class="homeNotebookBody">
-   ${groups.map(g=>{
-     const total=sumUnits(g.records).map(x=>`${x.v.toLocaleString('tr-TR',{maximumFractionDigits:2})} ${fmtUnit(x.u)}`).join(' • ');
-     return `<section class="homeMeasureGroup">
-       <div class="homeGroupHeader"><div><b>${esc(g.workItem)}</b><small>${esc(g.cat)}${total?` • Toplam: ${esc(total)}`:''}</small></div></div>
-       <div class="homeGroupRows">
-       ${g.records.map(r=>{
-         const unit=fmtUnit(r.unit);
-         const dims=window.OdMeasure.formulaText(r);
-         const amount=r.price?`${(Number(r.value)*Number(r.price)).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ₺`:'';
-         const context=r.cat==='Dış Cephe'
-           ? `${r.facade||'Cephe belirtilmedi'}${r.floor?' • '+r.floor:''}`
-           : `${r.area||'Alan belirtilmedi'}${r.floor?' • '+r.floor:''}`;
-         return `<div class="homeGroupRow">
-           <div class="homeGroupRowMain"><b>${esc(context)}</b><small>${esc(dims)} ${unit}${r.note?' • '+esc(r.note):''}</small></div>
-           <div class="homeGroupRowValue"><strong>${Number(r.value).toLocaleString('tr-TR',{maximumFractionDigits:2})} ${unit}</strong>${amount?`<small>${amount}</small>`:''}</div>
-         </div>`;
-       }).join('')}
-       </div>
-     </section>`;
-   }).join('')}
-   </div>
-   <button class="homeOpenBook" id="homeOpenBook">Defteri Aç →</button>
- </div>`:'<div class="emptyBook"><b>Henüz kayıt yok.</b><small>Yeni Ölçü ile ilk kaydını ekle.</small></div>';
- $('homeOpenBook')?.addEventListener('click',()=>show('book'));
-
- const summaryMap=new Map();
- p.records.forEach(r=>{
-   const key=r.workItem||r.cat||'Diğer';
-   if(!summaryMap.has(key)) summaryMap.set(key,{name:key,records:[]});
-   summaryMap.get(key).records.push(r);
- });
- const summaryGroups=[...summaryMap.values()];
- $('homeSummary').innerHTML=summaryGroups.length?`<div class="summaryGrid">${
-   summaryGroups.map(g=>{
-     const totals=sumUnits(g.records).map(x=>`${x.v.toLocaleString('tr-TR',{maximumFractionDigits:2})} ${fmtUnit(x.u)}`).join(' • ');
-     const totalCost=g.records.reduce((s,r)=>s+(r.price||0)*r.value,0);
-     return `<div class="summaryMeasureBox">
-       <b>${esc(g.name)}</b>
-       <strong>${esc(totals||'0')}</strong>
-       <small>Toplam ölçü${totalCost>0?` • ${totalCost.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ₺`:''}</small>
-     </div>`;
-   }).join('')
- }</div>`:'<div class="muted">Henüz ölçü kaydı yok.</div>';
+ const units=sumUnits(p.records);
+ const cost=p.records.reduce((s,r)=>s+(Number(r.price)||0)*(Number(r.value)||0),0);
+ const openTasks=(p.tasks||[]).filter(t=>!t.done).length;
+ if(stats){
+   const main=units.slice(0,3).map(x=>`<div class="stat"><b>${fmtQ(x.v)}</b><small>${fmtUnit(x.u)}</small></div>`).join('');
+   stats.innerHTML=(main||'<div class="stat"><b>0</b><small>ölçü</small></div>')+(cost>0?`<div class="stat money"><b>${fmtTL(cost)}</b><small>tutar</small></div>`:'');
+ }
+ setCount('cntBook',`${p.records.length} ölçü`);
+ setCount('cntNotes',`${(p.notes||[]).length} kayıt${(p.photos||[]).length?` · ${(p.photos||[]).length} fotoğraf`:''}`);
+ setCount('cntTasks',openTasks?`${openTasks} açık iş`:((p.tasks||[]).length?'Hepsi tamam':'Liste boş'));
+ setCount('cntQuote',cost>0?fmtTL(cost):'Fiyat girilmedi');
+ const recent=p.records.slice().reverse().slice(0,5);
+ $('recent').innerHTML=recent.length?recent.map(r=>{
+   const where=[r.workItem&&r.area&&r.area!==r.workItem?r.area:'',r.cat==='Dış Cephe'?r.facade:'',r.floor].filter(Boolean).join(', ');
+   return `<button class="mRow" data-open-book><div><b>${esc(r.workItem||r.area||r.cat)}</b><small>${esc(r.cat)}${where?' · '+esc(where):''}</small><small class="f">${esc(window.OdMeasure.formulaText(r))}</small></div><strong>${fmtQ(r.value)}<span>${fmtUnit(r.unit)}</span></strong></button>`;
+ }).join(''):'<div class="emptyLine">Henüz ölçü yok. Sarı <b>Yeni ölçü</b> butonuyla ilk ölçünü ekle.</div>';
+ $('recent').querySelectorAll('[data-open-book]').forEach(b=>b.onclick=()=>show('book'));
+ const groups=new Map();
+ p.records.forEach(r=>{const k=r.workItem||r.cat||'Diğer';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)});
+ $('homeSummary').innerHTML=groups.size?[...groups.entries()].map(([k,rs])=>{
+   const t=sumUnits(rs).map(x=>`${fmtQ(x.v)} ${fmtUnit(x.u)}`).join(' + ');
+   const c=rs.reduce((s,r)=>s+(Number(r.price)||0)*(Number(r.value)||0),0);
+   return `<div class="sumRow"><div><b>${esc(k)}</b><small>${rs.length} ölçü${c?' · '+fmtTL(c):''}</small></div><strong>${esc(t)}</strong></div>`;
+ }).join(''):'<div class="emptyLine">İş kalemi toplamları burada görünecek.</div>';
 }
-function renderProjects(){let g=$('projectList');if(!g)return;let q=($('projectSearch')?.value||'').toLowerCase();g.innerHTML='';data.projects.filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>{let row=document.createElement('div');row.className='projectRow';row.innerHTML=`<div class="projectInfo"><b>${esc(p.name)}</b><small>${p.records.length} ölçü • ${(p.tasks||[]).filter(t=>!t.done).length} açık iş${p.id===data.activeId?' • AKTİF':''}</small></div><div class="projectActions"><button class="openProject">Aç</button><button class="renameProject">Düzenle</button>${data.projects.length>1?'<button class="deleteProject">Sil</button>':''}</div>`;row.querySelector('.openProject').onclick=()=>{data.activeId=p.id;save();show('home')};row.querySelector('.renameProject').onclick=()=>{let n=prompt('Proje adı:',p.name);if(n?.trim()){p.name=n.trim();save();renderProjects()}};let d=row.querySelector('.deleteProject');if(d)d.onclick=()=>{if(confirm(`“${p.name}” silinsin mi?`)){data.projects=data.projects.filter(x=>x.id!==p.id);data.activeId=data.projects[0].id;save();renderProjects()}};g.append(row)})}
+$('homeSeeAll')?.addEventListener('click',()=>{if(requireProject())show('book')});
+function renderProjects(){let g=$('projectList');if(!g)return;let q=($('projectSearch')?.value||'').toLowerCase();g.innerHTML='';data.projects.filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>{let row=document.createElement('div');row.className='projectRow';row.innerHTML=`<div class="projectInfo"><b>${esc(p.name)}</b><small>${p.records.length} ölçü • ${(p.tasks||[]).filter(t=>!t.done).length} açık iş${p.id===data.activeId?' • aktif':''}</small></div><div class="projectActions"><button class="openProject">Aç</button><button class="renameProject">Düzenle</button>${data.projects.length>1?'<button class="deleteProject">Sil</button>':''}</div>`;row.querySelector('.openProject').onclick=()=>{data.activeId=p.id;save();show('home')};row.querySelector('.renameProject').onclick=()=>{let n=prompt('Proje adı:',p.name);if(n?.trim()){p.name=n.trim();save();renderProjects()}};let d=row.querySelector('.deleteProject');if(d)d.onclick=()=>{if(confirm(`“${p.name}” silinsin mi?`)){data.projects=data.projects.filter(x=>x.id!==p.id);data.activeId=data.projects[0].id;save();renderProjects()}};g.append(row)})}
 $('projectSearch').oninput=renderProjects;
 $('addProject').onclick=()=>{let n=$('newProjectName').value.trim();if(!n)return alert('Proje adı yaz.');let p={id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2),name:n,records:[],notes:[],tasks:[],photos:[]};data.projects.push(p);data.activeId=p.id;$('newProjectName').value='';save();show('home')};
 // Dosyayı Android paylaşım ekranıyla gönderir; tarayıcıda indirir.
@@ -476,7 +454,7 @@ function renderBook(){
 
   h+=`<div class="paperBook" id="paperBook">
     <div class="paperBookHeader">
-      <span>ÖLÇÜ DEFTERİ AI</span>
+      <span>Ölçü defteri</span>
       <b>${esc(p.name)}</b>
     </div>
     <div class="paperBookPages" id="paperBookPages">`;
@@ -574,7 +552,7 @@ function renderBook(){
     let r=p.records[+b.dataset.editrec];
     cat=r.cat; area=r.area; workItem=r.workItem||r.area;
     selectedFacade=cat==='Dış Cephe'?(r.facade || (FACADE_OPTIONS.includes(r.area)?r.area:'')):'';
-    $('entryCat').textContent='YENİ ÖLÇÜ';
+    $('entryCat').textContent='Yeni ölçü';
     $('entryArea').textContent=`${cat} - ${workItem}`;
     $('workItemWrap').textContent=cat==='Dış Cephe'?('Cephe: '+(selectedFacade||'Seçilmedi')):'';
     $('facadeWrap')?.classList.toggle('hide',cat!=='Dış Cephe');
@@ -1042,6 +1020,7 @@ $('new').onclick=()=>{if(!requireProject())return;renderCats();show('categories'
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.go;if(['categories','book','notes','tasks','pro'].includes(id)&&!requireProject())return;if(id==='categories')renderCats();if(id==='pro')renderPro();show(id)});document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>window.appGoBack());
 // GOOGLE PLAY PRO SATIN ALMA / ABONELİK
 function updateProUI(pro,price){
+  window.isProUser=!!pro;
   const s=$('proPurchaseStatus');
   if(s) s.textContent=pro?'✓ Pro erişiminiz aktif.':(price?'Tek seferlik Pro: '+price:"Google Play ürünleri hazırlanıyor.");
 }

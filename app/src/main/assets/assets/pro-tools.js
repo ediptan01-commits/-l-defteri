@@ -59,7 +59,7 @@
   function renderCompany() {
     const c = company();
     [['coName', 'name'], ['coPhone', 'phone'], ['coAddress', 'address'], ['coTax', 'tax'], ['coIban', 'iban']].forEach(([id, k]) => { if ($(id)) $(id).value = c[k] || ''; });
-    const pv = $('coLogoPreview'); if (pv) pv.innerHTML = c.logo && window.PhotoStore?.isImageDataUrl(c.logo) ? `<img src="${c.logo}" alt="Logo"> <button type="button" class="miniBtn" id="coLogoDel">Logoyu kaldır</button>` : '';
+    const pv = $('coLogoPreview'); if (pv && window.isProUser !== true && c.logo) pv.dataset.note = 'Logo belgelerde Pro ile görünür.'; if (pv) pv.innerHTML = c.logo && window.PhotoStore?.isImageDataUrl(c.logo) ? `<img src="${c.logo}" alt="Logo"> <button type="button" class="miniBtn" id="coLogoDel">Logoyu kaldır</button>` : '';
     $('coLogoDel') && ($('coLogoDel').onclick = () => { delete company().logo; save(); renderCompany(); });
   }
   function shrinkLogo(file) {
@@ -151,7 +151,9 @@
     const no = isHk ? (periodIdx < ps.length ? ps[periodIdx].no : ps.length + 1) : '';
     const title = isHk ? `${no}. HAKEDİŞ${periodIdx >= ps.length ? ' (TASLAK)' : ''}` : 'TEKLİF';
     const date = isHk && periodIdx < ps.length ? ps[periodIdx].date : today();
-    const logo = c.logo && window.PhotoStore?.isImageDataUrl(c.logo) ? `<img class="logo" src="${c.logo}" alt="">` : '';
+    const pro = window.isProUser === true;
+    // Logo Pro'ya özel; ücretsiz sürümde belgenin altında küçük bir uygulama notu çıkar.
+    const logo = pro && c.logo && window.PhotoStore?.isImageDataUrl(c.logo) ? `<img class="logo" src="${c.logo}" alt="">` : '';
     const groups = new Map(); rows.forEach((x) => { const k = x.cat || 'Diğer'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
     let i = 0; let body = '';
     groups.forEach((list, g) => {
@@ -177,7 +179,7 @@ table.items{width:100%;border-collapse:collapse}table.items th{background:#1e3a8
 td.n{text-align:right;white-space:nowrap}td.f{color:#4b5563;font-size:9pt}small{color:#6b7280}tr.grp td{background:#eff6ff;font-weight:700;color:#1e3a8a}tr.gsum td{text-align:right;font-weight:700;background:#f9fafb}.empty{text-align:center;color:#6b7280;padding:20px}
 table.sum{margin:12px 0 0 auto;border-collapse:collapse;min-width:300px}table.sum td{padding:5px 8px;border-bottom:1px solid #e5e7eb}table.sum td:last-child{text-align:right;white-space:nowrap}tr.grand td{font-weight:800;font-size:12pt;background:#1e3a8a;color:#fff}
 .note{margin-top:14px;font-size:9pt;color:#374151}.sign{display:flex;gap:30px;margin-top:40px}.sign div{flex:1;border-top:1px solid #9ca3af;padding-top:6px;text-align:center;font-size:9pt;color:#4b5563}
-thead{display:table-header-group}tr{page-break-inside:avoid}
+thead{display:table-header-group}.brand{margin-top:28px;text-align:center;color:#9CA3AF;font-size:8.5pt}tr{page-break-inside:avoid}
 </style></head><body>
 <div class="head"><div class="co">${logo}<b>${esc(c.name || 'Ölçü Defteri')}</b>${c.phone ? `<div>Tel: ${esc(c.phone)}</div>` : ''}${c.address ? `<div>${esc(c.address)}</div>` : ''}${c.tax ? `<div>${esc(c.tax)}</div>` : ''}</div>
 <div class="meta"><h1>${title}</h1><div>Tarih: ${esc(date)}</div><div>Proje: ${esc(p.name)}</div></div></div>
@@ -187,6 +189,7 @@ thead{display:table-header-group}tr{page-break-inside:avoid}
 ${c.iban ? `<div class="note"><b>IBAN:</b> ${esc(c.iban)}</div>` : ''}
 ${isHk ? '' : '<div class="note">Bu teklif düzenlendiği tarihten itibaren 15 gün geçerlidir. Miktarlar yerinde alınan ölçülere göre hesaplanmıştır.</div>'}
 <div class="sign"><div>Hazırlayan<br>${esc(c.name || '')}</div><div>Onaylayan<br>${esc(cust.name || '')}</div></div>
+${pro ? '' : '<div class="brand">Ölçü Defteri ile hazırlandı</div>'}
 </body></html>`;
   }
   function printDoc(html) {
