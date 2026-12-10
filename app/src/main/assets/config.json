@@ -1,0 +1,6 @@
+{
+  "supabaseUrl": "https://noysfyxeldgduqsyjkuq.supabase.co",
+  "supabaseAnonKey": "sb_publishable_8TWJNtbPV7oXRhI5GxJ3bg_Nx2Re6zL",
+  "redirectUri": "olcudefteri://auth-callback",
+  "googleWebClientId": "158826421991-412ab065vs9aaomrd6h0ib0onn4n97qq.apps.googleusercontent.com"
+}

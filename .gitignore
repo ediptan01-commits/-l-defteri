@@ -18,3 +18,7 @@ build/
 **/build/
 .idea/
 *.iml
+
+# Kaynak artık doğrudan depoda; eski zip arşivleri tekrar eklenmesin
+*.zip
+node_modules/

@@ -1,0 +1,37 @@
+name: CI - Test ve Debug Derleme
+
+on:
+  push:
+    branches-ignore: ['gh-pages']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: JS testleri
+        run: for t in tests/*.js; do echo "▶ $t"; node "$t"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+      - name: Debug APK derle (imzasız)
+        run: gradle --no-daemon --stacktrace assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OlcuDefteri-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
