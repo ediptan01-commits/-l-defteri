@@ -46,6 +46,13 @@ jobs:
             adb logcat -d > out/logcat.txt || true
             echo "pid: $(cat out/pid.txt)"
             grep -E "FATAL EXCEPTION|AndroidRuntime|chromium.*Console|Uncaught|olcudefteri" out/logcat.txt | head -80 || true
+            if grep -q "PROCESS NOT RUNNING" out/pid.txt || grep -q "FATAL EXCEPTION" out/logcat.txt; then echo "::error::Uygulama emülatörde açılışta çöktü"; exit 1; fi
+            adb shell am force-stop com.olcudefteri.app
+            adb shell am start -W -n com.olcudefteri.app/.MainActivity || true
+            sleep 15
+            adb shell pidof com.olcudefteri.app || { echo "::error::İkinci açılışta çöktü"; adb logcat -d | grep -A20 "FATAL EXCEPTION" | head -40; exit 1; }
+            adb exec-out screencap -p > out/screen2.png || true
+            echo "Uygulama iki kez açıldı ve çalışıyor."
       - uses: actions/upload-artifact@v4
         if: always()
         with:

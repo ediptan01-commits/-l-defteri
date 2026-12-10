@@ -1,3 +1,7 @@
+Ölçü Defteri 2.9.2 (versionCode 85)
+- ÖNEMLİ: 2.8.0-2.9.1 R8 küçültmesi nedeniyle açılışta çökebiliyordu (WorkManager veritabanı sınıfı siliniyordu). R8 kuralları düzeltildi;
+  CI artık her sürümü emülatörde iki kez açarak doğruluyor.
+
 Ölçü Defteri 2.9.1 (versionCode 84)
 - Alt menünün altındaki büyük boşluk giderildi: gezinme çubuğu boşluğu iki kez (ve fiziksel piksel olarak) ekleniyordu.
 - Reklam alanı yalnızca reklam gerçekten yüklendiğinde ayrılıyor; reklam yoksa veya Pro'da boşluk kalmıyor.
