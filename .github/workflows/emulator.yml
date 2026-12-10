@@ -52,7 +52,9 @@ jobs:
             adb shell am force-stop com.olcudefteri.app
             adb shell am start -W -n com.olcudefteri.app/.MainActivity || true
             sleep 15
-            adb shell pidof com.olcudefteri.app || { echo "::error::İkinci açılışta çöktü"; adb logcat -d | grep -E -A20 "FATAL EXCEPTION|has died|Killing [0-9]+:com.olcudefteri|ANR in|lowmemorykiller|Force stopping com.olcudefteri|olcudefteri" | tail -80; exit 1; }
+            adb logcat -d > out/logcat2.txt || true
+            grep -E "Killing|signal 9|olcudefteri|dep change|Force stopping|lowmemorykiller|lmkd" out/logcat2.txt | grep -v ConnectivityService | tail -60 || true
+            adb shell pidof com.olcudefteri.app || { echo "::error::İkinci açılışta uygulama kapandı"; exit 1; }
             adb exec-out screencap -p > out/screen2.png || true
             echo "Uygulama iki kez açıldı ve çalışıyor."
       - uses: actions/upload-artifact@v4
