@@ -257,3 +257,9 @@ nav{bottom:0;}
 /* Bildirim kartlari app.js icindeki od-toast bileşeninde tanimlidir. */
 
 .photoMissing{display:grid;place-items:center;aspect-ratio:1;border-radius:12px;background:#f3f4f6;color:#6b7280;font-size:12px;text-align:center;padding:8px}
+
+.mulRow{margin-top:8px}.dedWrap{margin:10px 0;padding:10px;border:1px dashed #cbd5e1;border-radius:12px}.dedHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.miniBtn{border:0;border-radius:10px;padding:8px 10px;background:#e0e7ff;color:#3730a3;font-weight:800}
+.dedRow{display:grid;grid-template-columns:1fr auto 1fr auto 64px 40px;gap:6px;align-items:center;margin-top:8px}.dedRow input{margin:0;min-width:0}.dedRow button{border:0;border-radius:10px;background:#fee2e2;color:#b91c1c;font-weight:900;height:40px}
+.twoCol{display:grid;grid-template-columns:1fr 1fr;gap:8px}.logoPreview img{max-height:64px;max-width:180px;margin:6px 0;border-radius:8px}
+.pbRow,.periodRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e5e7eb}.pbRow small,.periodRow small{display:block;color:#6b7280}.pbRow input{width:110px;margin:0}.pbRow button,.periodRow button{border:0;border-radius:10px;padding:8px 10px;background:#f3f4f6;font-weight:800}

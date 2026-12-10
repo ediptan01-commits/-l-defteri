@@ -245,25 +245,38 @@ function updateCalc(){
   $('cWrap').classList.toggle('hide',u!=='m3');
   $('b').classList.toggle('hide',u==='mtul'||u==='metre'||u==='adet');
   const bLabel=document.querySelector('#entry .measure b'); if(bLabel) bLabel.classList.toggle('hide',u==='mtul'||u==='metre'||u==='adet');
-  let v=u==='m2'?a*b:u==='m3'?a*b*c:(u==='mtul'||u==='metre'||u==='adet')?a:a;
-  let label=fmtUnit(u);
-  $('calc').textContent=u==='m3'?`${a} × ${b} × ${c} = ${Number(v.toFixed(2))} ${label}`:u==='m2'?`${a} × ${b} = ${Number(v.toFixed(2))} ${label}`:`${a} = ${Number(v.toFixed(2))} ${label}`;
+  $('dedWrap')?.classList.toggle('hide',u!=='m2');
+  const m=entryMeasure();
+  $('calc').textContent=`${window.OdMeasure.formulaText(m)} = ${window.OdMeasure.fmt(m.value)} ${fmtUnit(u)}`;
 }
+// Giriş ekranındaki ölçüyü (adet ve boşluklar dahil) tek yerden okur.
+function readDeductions(){return [...document.querySelectorAll('#dedList .dedRow')].map(r=>({w:r.querySelector('[data-w]')?.value,h:r.querySelector('[data-h]')?.value,n:r.querySelector('[data-n]')?.value}))}
+function entryMeasure(){const unit=$('unit').value,res=window.OdMeasure.compute({unit,a:$('a').value,b:$('b').value,c:$('c').value,mul:$('mul')?.value,ded:readDeductions()});return Object.assign({unit,a:parseNum($('a').value),b:parseNum($('b').value),c:parseNum($('c').value)},res)}
+function addDeductionRow(d={}){const list=$('dedList');if(!list)return;const row=document.createElement('div');row.className='dedRow';
+  row.innerHTML=`<input data-w type="number" step=".01" inputmode="decimal" placeholder="En" aria-label="Boşluk eni"><b>×</b><input data-h type="number" step=".01" inputmode="decimal" placeholder="Boy" aria-label="Boşluk boyu"><b>×</b><input data-n type="number" step="1" min="1" inputmode="numeric" placeholder="1" aria-label="Boşluk adedi"><button type="button" aria-label="Boşluğu kaldır">✕</button>`;
+  row.querySelector('[data-w]').value=d.w||'';row.querySelector('[data-h]').value=d.h||'';row.querySelector('[data-n]').value=d.n>1?d.n:'';
+  row.querySelectorAll('input').forEach(i=>i.addEventListener('input',updateCalc));row.querySelector('button').onclick=()=>{row.remove();updateCalc()};list.append(row);updateCalc()}
+function setDeductions(list){const l=$('dedList');if(l)l.replaceChildren();(list||[]).forEach(d=>addDeductionRow(d))}
+$('addDed')?.addEventListener('click',()=>{addDeductionRow();$('dedList')?.lastElementChild?.querySelector('input')?.focus()});
+$('mul')?.addEventListener('input',()=>updateCalc());
 ['a','b','c'].forEach(id=>$(id)?.addEventListener('input',updateCalc));
 $('unit').addEventListener('change',updateCalc);
-function clearEntry(){$('a').value='';$('b').value='';$('c').value='';$('floor').value='';if($('areaSelect'))$('areaSelect').value='';if($('facadeSelect'))$('facadeSelect').value=selectedFacade||'';$('note').value='';$('price').value='';$('unit').value='m2';updateCalc()}
+function clearEntry(){$('a').value='';$('b').value='';$('c').value='';$('floor').value='';if($('areaSelect'))$('areaSelect').value='';if($('facadeSelect'))$('facadeSelect').value=selectedFacade||'';$('note').value='';$('price').value='';$('unit').value='m2';if($('mul'))$('mul').value='';setDeductions([]);updateCalc()}
 $('save').onclick=()=>{
   let p=requireProject();if(!p)return;
   let a=parseNum($('a').value),b=parseNum($('b').value),c=parseNum($('c').value),u=$('unit').value;
   if(a<=0)return alert('Ölçü gir.');
   if((u==='m2'&&b<=0)||(u==='m3'&&(b<=0||c<=0)))return alert(u==='m3'?'Metreküp için 3 ölçüyü de gir.':'İkinci ölçüyü gir.');
-  let v=u==='m2'?a*b:u==='m3'?a*b*c:(u==='mtul'||u==='metre'||u==='adet')?a:a;
+  const measured=entryMeasure();let v=measured.value;
+  if(measured.dedTotal>measured.gross)return alert('Boşluklar toplam ölçüden büyük olamaz.');
   let finalArea=cat==='İç Cephe'?($('areaSelect').value||''):area;
 if(cat==='İç Cephe'&&!finalArea)return alert('Önce Alan seç.');
 const chosenFacade=cat==='Dış Cephe'?($('facadeSelect')?.value||selectedFacade||''):'';
 if(cat==='Dış Cephe'&&!chosenFacade)return alert('Önce cephe seç.');
 selectedFacade=chosenFacade;
-let rec={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),cat,area:cat==='Dış Cephe'?'Dış Cephe':(finalArea||area),workItem:workItem||'',floor:cat==='Dış Cephe'?'':($('floor').value||''),facade:chosenFacade,a,b,c,unit:u,value:+v.toFixed(2),note:$('note').value.trim(),price:parseNum($('price').value),createdAt:new Date().toISOString()};
+let rec={id:'r_'+Date.now()+'_'+Math.random().toString(36).slice(2),cat,area:cat==='Dış Cephe'?'Dış Cephe':(finalArea||area),workItem:workItem||'',floor:cat==='Dış Cephe'?'':($('floor').value||''),facade:chosenFacade,a,b,c,unit:u,mul:measured.mul>1?measured.mul:undefined,ded:measured.ded.length?measured.ded:undefined,value:+v.toFixed(2),note:$('note').value.trim(),price:parseNum($('price').value),createdAt:new Date().toISOString()};
+  if(window.editingRecordId){const old=p.records.find(x=>x.id===window.editingRecordId);if(old?.createdAt)rec.createdAt=old.createdAt;}
+  if(typeof rememberPrice==='function')rememberPrice(rec);
   if(window.editingRecordId){let ix=p.records.findIndex(x=>x.id===window.editingRecordId);if(ix>=0)rec.id=p.records[ix].id,p.records[ix]=rec;window.editingRecordId=null}else{p.records.push(rec);}
   if(!save())return;
   // Yeni kaydı eklediğimiz sayfayı hemen göster. 3. kayıt ve sonraki kayıtlar görünür olsun.
@@ -303,7 +316,7 @@ function renderHome(){
        <div class="homeGroupRows">
        ${g.records.map(r=>{
          const unit=fmtUnit(r.unit);
-         const dims=r.unit==='m3'?`${r.a} × ${r.b} × ${r.c||0}`:(r.unit==='m2'?`${r.a} × ${r.b||0}`:`${r.a}`);
+         const dims=window.OdMeasure.formulaText(r);
          const amount=r.price?`${(Number(r.value)*Number(r.price)).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ₺`:'';
          const context=r.cat==='Dış Cephe'
            ? `${r.facade||'Cephe belirtilmedi'}${r.floor?' • '+r.floor:''}`
@@ -486,7 +499,7 @@ function renderBook(){
       group.records.forEach(r=>{
         const realIndex=p.records.indexOf(r);
         const unit=fmtUnit(r.unit);
-        const dims=r.unit==='m3'?`${r.a} × ${r.b} × ${r.c}`:r.unit==='m2'?`${r.a} × ${r.b}`:`${r.a}`;
+        const dims=window.OdMeasure.formulaText(r);
         const amount=r.price?`${(Number(r.value)*Number(r.price)).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})} ₺`:'';
         const facadeName=r.cat==='Dış Cephe'?(r.facade || (FACADE_OPTIONS.includes(r.area)?r.area:'')):'';
         const displayArea=r.cat==='Dış Cephe'?'Dış Cephe':(r.area||'');
@@ -575,6 +588,7 @@ function renderBook(){
       $('areaWrap').classList.toggle('hide',cat!=='İç Cephe');
     }
     $('unit').value=r.unit||'m2'; $('note').value=r.note||''; $('price').value=r.price||'';
+    if($('mul'))$('mul').value=r.mul>1?r.mul:''; setDeductions(r.ded||[]);
     window.editingRecordId=r.id; updateCalc(); show('entry');
   });
   $('bookQuickMeasure')?.addEventListener('click',()=>{$('new').click()});
@@ -1022,7 +1036,7 @@ $('aiParse').onclick=()=>aiParse(false);$('voice').onclick=()=>{ $('aiResult').i
 $('aiClear')?.addEventListener('click',()=>{aiConversation=[];if($('aiChat'))$('aiChat').innerHTML='';if($('aiResult'))$('aiResult').textContent='Sohbet temizlendi.';});
 $('aiStop')?.addEventListener('click',()=>{try{speechSynthesis?.cancel()}catch(_){} if(window.AndroidTTS?.stop)AndroidTTS.stop();});
 const calcField=$('calcInput'); const calcNormalize=()=>calcField.value.replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-'); const runCalc=()=>{let x=calcNormalize().replace(/[^0-9+\-*/().\s]/g,'');if(!x.trim())return;try{let v=Function('\"use strict\";return ('+x+')')();if(!Number.isFinite(v))throw 0;$('calcResult').textContent=Number(v.toFixed(4));}catch(_){$('calcResult').textContent='Hatalı işlem';}}; $('doCalc').onclick=runCalc; document.querySelectorAll('#calcKeys [data-key]').forEach(btn=>btn.onclick=()=>{let k=btn.dataset.key;if(k==='=')return runCalc();if(k==='clear'){calcField.value='';$('calcResult').textContent='0';return;}if(k==='back'){calcField.value=calcField.value.slice(0,-1);return;}calcField.value+=k==='.'?',':k;}); calcField.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runCalc();}});
-function reportText(){let p=activeProject(),s=`${p.name}\n\nÖLÇÜLER\n`;p.records.forEach(r=>s+=`${r.cat} / ${r.workItem||r.area}${r.workItem&&r.area&&r.workItem!==r.area?' / '+r.area:''}${r.floor?' / '+r.floor:''}: ${r.unit==='m3'?r.a+' x '+r.b+' x '+r.c:r.unit==='m2'?r.a+' x '+r.b:r.a} = ${r.value} ${fmtUnit(r.unit)}${r.price?' • '+r.price+' ₺/birim':''}\n`);s+='\nNOT / MALZEMELER\n';p.notes.forEach(n=>s+=`${n.qty?n.qty+' '+n.unit+' ':''}${n.text}\n`);s+='\nYAPILACAKLAR / EKSİKLER\n';p.tasks.forEach(t=>s+=`${t.done?'[x]':'[ ]'} ${t.text}\n`);return s}
+function reportText(){let p=activeProject(),s=`${p.name}\n\nÖLÇÜLER\n`;p.records.forEach(r=>s+=`${r.cat} / ${r.workItem||r.area}${r.workItem&&r.area&&r.workItem!==r.area?' / '+r.area:''}${r.floor?' / '+r.floor:''}: ${window.OdMeasure.formulaText(r)} = ${r.value} ${fmtUnit(r.unit)}${r.price?' • '+r.price+' ₺/birim':''}\n`);s+='\nNOT / MALZEMELER\n';p.notes.forEach(n=>s+=`${n.qty?n.qty+' '+n.unit+' ':''}${n.text}\n`);s+='\nYAPILACAKLAR / EKSİKLER\n';p.tasks.forEach(t=>s+=`${t.done?'[x]':'[ ]'} ${t.text}\n`);return s}
 $('copy').onclick=()=>{let s=reportText();if(navigator.share)navigator.share({title:activeProject().name,text:s}).catch(()=>{});else navigator.clipboard?.writeText(s).then(()=>alert('Defter kopyalandı.')).catch(()=>alert(s))};$('pdf').onclick=()=>{let s=reportText();if(window.AndroidPrint&&AndroidPrint.printReport){AndroidPrint.printReport(s);return;}let w=window.open('','_blank');if(!w)return alert('Yazdırma penceresi açılamadı.');w.document.write('<pre style="font:14px Arial;white-space:pre-wrap">'+esc(s)+'</pre>');w.document.close();w.focus();setTimeout(()=>w.print(),300)};
 $('new').onclick=()=>{if(!requireProject())return;renderCats();show('categories')};$('openAI').onclick=()=>{show('ai')};$('bookBtn').onclick=()=>{if(requireProject())show('book')};$('noteBtn').onclick=()=>{if(requireProject())show('notes')};$('taskBtn').onclick=()=>{if(requireProject())show('tasks')};$('calcBtn').onclick=()=>show('calculator');$('project').onclick=()=>show('projects');$('projectSelectBtn').onclick=()=>$('projectPicker').classList.toggle('hide');$('clear').onclick=()=>{let p=requireProject();if(!p)return;if(confirm('Bu projenin tüm ölçüleri silinsin mi?')){p.records=[];save();renderBook()}};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.go;if(['categories','book','notes','tasks','pro'].includes(id)&&!requireProject())return;if(id==='categories')renderCats();if(id==='pro')renderPro();show(id)});document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>window.appGoBack());
@@ -1055,7 +1069,7 @@ function renderPro(){let p=activeProject();
 }
 $('proBtn').onclick=()=>{try{show('pro');renderPro();}catch(e){console.error('PRO MERKEZ açılma hatası:',e);alert('Pro Merkezi açılırken hata oluştu. Lütfen uygulamayı yeniden açıp tekrar deneyin.');}};
 $('saveCustomer').onclick=()=>{let p=activeProject();p.customer={name:$('custName').value.trim(),phone:$('custPhone').value.trim(),address:$('custAddress').value.trim(),desc:$('projectDesc').value.trim()};save();alert('Proje bilgileri kaydedildi.');};
-function buildQuote(){let p=activeProject(),tax=parseFloat($('taxRate').value)||0,rows=p.records.map(r=>({name:r.cat+' / '+r.area,qty:r.value,unit:r.unit==='m2'?'m²':r.unit==='m3'?'m³':r.unit==='mtul'?'mt':r.unit,price:r.price||0,total:(r.price||0)*r.value})).filter(x=>x.total>0);let sub=rows.reduce((s,r)=>s+r.total,0),vat=sub*tax/100,total=sub+vat;let s=`${p.name}\nTEKLİF / HAKEDİŞ\n\nMüşteri: ${p.customer?.name||'-'}\nTelefon: ${p.customer?.phone||'-'}\nAdres: ${p.customer?.address||'-'}\n\n`;rows.forEach(r=>s+=`${r.name}: ${r.qty} ${r.unit} × ${r.price.toFixed(2)} ₺ = ${r.total.toFixed(2)} ₺\n`);s+=`\nAra toplam: ${sub.toFixed(2)} ₺\nKDV (%${tax}): ${vat.toFixed(2)} ₺\nGENEL TOPLAM: ${total.toFixed(2)} ₺`;return {s,sub,vat,total,rows};}
+function buildQuote(){let p=activeProject(),tax=parseFloat($('taxRate').value)||0,rows=p.records.map(r=>({name:r.cat+' / '+(r.workItem||r.area)+(r.workItem&&r.area&&r.workItem!==r.area?' / '+r.area:''),qty:r.value,unit:r.unit==='m2'?'m²':r.unit==='m3'?'m³':r.unit==='mtul'?'mt':r.unit,price:r.price||0,total:(r.price||0)*r.value})).filter(x=>x.total>0);let sub=rows.reduce((s,r)=>s+r.total,0),vat=sub*tax/100,total=sub+vat;let s=`${p.name}\nTEKLİF / HAKEDİŞ\n\nMüşteri: ${p.customer?.name||'-'}\nTelefon: ${p.customer?.phone||'-'}\nAdres: ${p.customer?.address||'-'}\n\n`;rows.forEach(r=>s+=`${r.name}: ${r.qty} ${r.unit} × ${r.price.toFixed(2)} ₺ = ${r.total.toFixed(2)} ₺\n`);s+=`\nAra toplam: ${sub.toFixed(2)} ₺\nKDV (%${tax}): ${vat.toFixed(2)} ₺\nGENEL TOPLAM: ${total.toFixed(2)} ₺`;return {s,sub,vat,total,rows};}
 $('makeQuote').onclick=()=>{let q=buildQuote();$('quotePreview').innerHTML=`<b>${esc(activeProject().name)}</b><br>${q.rows.length?esc(q.rows.map(r=>`${r.name}: ${r.qty} ${r.unit} × ${r.price.toFixed(2)} ₺ = ${r.total.toFixed(2)} ₺`).join('\n')).replace(/\n/g,'<br>'):'Birim fiyat girilmiş kayıt yok.'}<hr>Ara toplam: <b>${q.sub.toFixed(2)} ₺</b><br>KDV: ${q.vat.toFixed(2)} ₺<br>Genel toplam: <b>${q.total.toFixed(2)} ₺</b>`};
 $('shareQuote').onclick=()=>{let q=buildQuote();if(navigator.share)navigator.share({title:activeProject().name+' Teklif',text:q.s}).catch(()=>{});else navigator.clipboard?.writeText(q.s).then(()=>alert('Teklif kopyalandı. WhatsApp veya başka uygulamadan paylaşabilirsin.')).catch(()=>alert(q.s));};
 $('exportBackup').onclick=async()=>{try{const photoData={};for(const p of data.projects)for(const ph of p.photos||[]){const v=ph.src||(window.PhotoStore?await window.PhotoStore.read(ph.id):'');if(v)photoData[ph.id]=v}const name='olcu-defteri-yedek-'+new Date().toISOString().slice(0,10)+'.json';const text=JSON.stringify(Object.assign({},data,{photoData,backupVersion:2}),null,1);if(!shareTextFile(name,'application/json',text))alert('Yedek dosyası oluşturulamadı.')}catch(e){alert('Yedek dosyası oluşturulamadı.')}};

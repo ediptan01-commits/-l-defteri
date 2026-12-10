@@ -9,12 +9,18 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    // İmza anahtarı yalnızca ortamda varsa kullanılır (GitHub Actions secrets).
+    // Anahtar yoksa release derlemesi imzasız üretilir; CI bununla R8 küçültmesini doğrular.
+    def keystorePath = System.getenv('ANDROID_KEYSTORE_FILE')
+    def hasReleaseKey = keystorePath != null && new File(keystorePath).exists()
     signingConfigs {
-        release {
-            storeFile file(System.getenv('ANDROID_KEYSTORE_FILE') ?: (System.getenv('GITHUB_WORKSPACE') + '/olcudefteri-release.jks'))
-            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('ANDROID_KEY_ALIAS')
-            keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
         }
     }
 
@@ -22,8 +28,8 @@ android {
         applicationId 'com.olcudefteri.app'
         minSdk 26
         targetSdk 36
-        versionCode 80
-        versionName "2.7.26"
+        versionCode 81
+        versionName "2.8.0"
     }
 
     dependencies {
@@ -38,9 +44,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
-            minifyEnabled false
-            shrinkResources false
+            if (hasReleaseKey) signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug { minifyEnabled false }

@@ -4,3 +4,7 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+# Uygulamanın kendi sınıfları küçük; WebView köprüleri ve Billing geri çağrıları
+# yansıma ile çağrıldığı için isimleri korunur. Kütüphaneler kendi tüketici kurallarını getirir.
+-keep class com.olcudefteri.app.** { *; }
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*

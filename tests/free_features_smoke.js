@@ -47,8 +47,9 @@ const context = vm.createContext({
   confirm(){return true}, prompt(){return ''},
   console, Date, Math, JSON,
 });
-for (const f of ['sync-merge.js','photo-store.js']) vm.runInContext(fs.readFileSync('app/src/main/assets/assets/'+f,'utf8'),context,{filename:f});
+for (const f of ['measure.js','sync-merge.js','photo-store.js']) vm.runInContext(fs.readFileSync('app/src/main/assets/assets/'+f,'utf8'),context,{filename:f});
 vm.runInContext(app,context,{filename:'app.js'});
+vm.runInContext(fs.readFileSync('app/src/main/assets/assets/pro-tools.js','utf8'),context,{filename:'pro-tools.js'});
 // Prevent unrelated layout rendering; we test the real create/save/AI handlers.
 vm.runInContext('renderHome=()=>{};renderProjects=()=>{};renderBook=()=>{};show=(id)=>{window.lastScreen=id}',context);
 assert.notStrictEqual(vm.runInContext('currentScreen',context),'pro', 'Free users must not be sent to a paywall on start');
