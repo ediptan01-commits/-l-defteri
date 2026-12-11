@@ -94,6 +94,12 @@ jobs:
           : "${ANDROID_KEY_PASSWORD:?ANDROID_KEY_PASSWORD secret eksik}"
           gradle --no-daemon --stacktrace clean assembleRelease bundleRelease
 
+      - name: İmza sertifikası parmak izleri (Google Cloud OAuth için)
+        run: |
+          keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk | grep -E "Owner|SHA1|SHA256" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -o '"googleWebClientId"[^,}]*' app/src/main/assets/config.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Paket adı: com.olcudefteri.app" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: APK ve AAB dosyalarını yükle
         uses: actions/upload-artifact@v4
         with:
