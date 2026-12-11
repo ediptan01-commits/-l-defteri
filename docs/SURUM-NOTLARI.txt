@@ -1,3 +1,6 @@
+Ölçü Defteri 2.9.4 (versionCode 87)
+- Google girişi: telefondaki hesap seçicisi başarısız olursa tarayıcıyla güvenli girişe otomatik geçiş geri getirildi ('Tarayıcıyla dene' bağlantısı gizli kalıyor).
+
 Ölçü Defteri 2.9.3 (versionCode 86)
 - Google girişi yalnızca telefondaki Google hesap seçicisiyle yapılıyor; tarayıcıya otomatik geçiş ve 'Tarayıcıyla dene' bağlantısı kaldırıldı.
   Giriş başarısız olursa hata nedeniyle birlikte net bir mesaj gösteriliyor.
