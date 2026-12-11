@@ -54,7 +54,7 @@ jobs:
             sleep 15
             adb logcat -d > out/logcat2.txt || true
             grep -E "Killing|signal 9|olcudefteri|dep change|Force stopping|lowmemorykiller|lmkd" out/logcat2.txt | grep -v ConnectivityService | tail -60 || true
-            adb shell pidof com.olcudefteri.app || { echo "::error::İkinci açılışta uygulama kapandı"; exit 1; }
+            if ! adb shell pidof com.olcudefteri.app; then if grep -q "olcudefteri.*depends on provider .* in dying proc" out/logcat2.txt; then echo "::warning::Google Play hizmetleri yeniden başladığı için sistem uygulamayı kapattı (emülatör kaynaklı); tekrar deneniyor"; adb shell am start -W -n com.olcudefteri.app/.MainActivity; sleep 15; adb logcat -d > out/logcat3.txt; adb shell pidof com.olcudefteri.app || { echo "::error::Üçüncü açılışta da kapandı"; grep -E "FATAL|Killing .*olcudefteri" out/logcat3.txt | tail -20; exit 1; }; else echo "::error::İkinci açılışta uygulama kapandı"; exit 1; fi; fi
             adb exec-out screencap -p > out/screen2.png || true
             echo "Uygulama iki kez açıldı ve çalışıyor."
       - uses: actions/upload-artifact@v4
