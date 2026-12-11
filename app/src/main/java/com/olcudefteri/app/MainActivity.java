@@ -513,8 +513,8 @@ public class MainActivity extends Activity {
         Runnable timeout = () -> {
             if (completed.compareAndSet(false, true)) {
                 cancellation.cancel();
-                queueNativeGoogleResult("{\"ok\":false,\"next\":\"browser\",\"error\":"
-                        + JSONObject.quote("Google uygulama içi hesap seçicisi 10 saniyede yanıt vermedi.") + "}");
+                queueNativeGoogleResult("{\"ok\":false,\"error\":"
+                        + JSONObject.quote("Google hesap seçicisi yanıt vermedi. Tekrar dene.") + "}");
             }
         };
         handler.postDelayed(timeout, 10000);
@@ -548,12 +548,11 @@ public class MainActivity extends Activity {
                                 queueNativeGoogleResult("{\"ok\":false,\"error\":\"Google girişi iptal edildi.\"}");
                                 return;
                             }
-                            // [16] Account reauth failed vb.: telefondaki Google hesap seçicisi bu uygulama için
-                            // kimlik veremiyor (çoğunlukla imza sertifikası SHA-1 kaydı). Tarayıcıyla girişe geç.
+                            // [16] Account reauth failed vb.: çoğunlukla imza sertifikası SHA-1 kaydı eksik.
                             String message = e.getClass().getSimpleName() + (raw.isEmpty() ? "" : ": " + raw);
-                            android.util.Log.w("OlcuDefteriAuth", "Google button flow failed, falling back to browser: " + message);
-                            queueNativeGoogleResult("{\"ok\":false,\"next\":\"browser\",\"error\":"
-                                    + JSONObject.quote("Telefonun Google hesap seçicisi giriş yapamadı. Tarayıcıdan güvenli giriş açılıyor...") + "}");
+                            android.util.Log.w("OlcuDefteriAuth", "Google button flow failed: " + message);
+                            queueNativeGoogleResult("{\"ok\":false,\"error\":"
+                                    + JSONObject.quote("Google ile giriş yapılamadı. Tekrar dene. (" + message + ")") + "}");
                         }
                     });
         } catch (Exception e) {

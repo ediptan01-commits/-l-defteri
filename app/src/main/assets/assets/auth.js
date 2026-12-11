@@ -186,36 +186,10 @@ function googleLogin(){
   try{ location.href=u; }catch(_){ window.AndroidAuth?.openExternal?.(u); }
 }
 
-// Giriş sunucusu (Supabase) erişilebilir mi? Proje duraklatılmışsa tarayıcıda ölü sayfa açmak yerine net mesaj ver.
-async function authServerReachable(){
-  if(!authConfigured())return {ok:false,msg:'Google girişi için sunucu bağlantısı yapılandırılmamış.'};
-  try{
-    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-    const t=setTimeout(()=>ctrl&&ctrl.abort(),8000);
-    const r=await fetch(authConfig.supabaseUrl.replace(/\/+$/,'')+'/auth/v1/health',{headers:{apikey:authConfig.supabaseAnonKey},cache:'no-store',signal:ctrl?.signal});
-    clearTimeout(t);
-    if(r.status>=500)return {ok:false,msg:'Giriş sunucusu şu an yanıt vermiyor (hata '+r.status+'). Biraz sonra tekrar dene.'};
-    return {ok:true};
-  }catch(_){
-    if(navigator.onLine===false)return {ok:false,msg:'İnternet bağlantısı yok. Bağlanıp tekrar dene. Verilerin telefonda güvende.'};
-    return {ok:false,msg:'Giriş sunucusuna ulaşılamıyor. Sunucu geçici olarak kapalı olabilir; uygulamayı girişsiz kullanmaya devam edebilirsin, verilerin telefonda kaydedilir.'};
-  }
-}
-async function startBrowserLoginChecked(){
-  authMsg('Giriş sunucusu kontrol ediliyor...',true);
-  const st=await authServerReachable();
-  if(!st.ok){authShow();authMsg(st.msg);return;}
-  authMsg('Tarayıcıdan güvenli Google girişi açılıyor...',true);
-  if(window.AndroidAuth&&AndroidAuth.startBrowserGoogleSignIn){AndroidAuth.startBrowserGoogleSignIn();return;}
-  googleLogin();
-}
 window.syncData=syncData;window.restoreCloudDataIfNeeded=restoreCloudDataIfNeeded;Object.defineProperty(window,'authSession',{get:()=>authSession});window.getSupabaseConfig=()=>authConfig;
 window.authNativeGoogleResult=function(raw){
   try{
     const payload=typeof raw==='string'?JSON.parse(raw):raw;
-    if(payload?.next==='browser'){
-      startBrowserLoginChecked();return;
-    }
     if(!payload?.ok){ authShow(); authMsg(payload?.error||'Google girişi tamamlanamadı.'); return; }
     const j=payload.session||{};
     if(!j.access_token) throw new Error('Google oturumu alınamadı.');
@@ -298,7 +272,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   await loadAuthConfig();
   const google=document.getElementById('googleBtn'); if(google){google.type='button';google.onclick=googleLogin;}
   document.getElementById('syncBtn')?.addEventListener('click',syncData);
-  document.getElementById('googleBrowserBtn')?.addEventListener('click',startBrowserLoginChecked);
   document.getElementById('logoutBtn')?.addEventListener('click',()=>{saveAuthSession(null);authMsg('Çıkış yapıldı.');show('welcome');});
   document.getElementById('deleteAccountBtn')?.addEventListener('click',deleteAccount);
   document.getElementById('accountBtn')?.addEventListener('click',authShow);
