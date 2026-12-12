@@ -1,3 +1,9 @@
+Ölçü Defteri 2.9.5 (versionCode 88)
+- Pro sürümü: ücretsiz kullanımda en fazla 3 proje açılabilir; 4. projede Pro satın alma sayfası açılır (mevcut projeler silinmez).
+- Teklif (önizleme, PDF, Excel, paylaşım), dönemsel hakediş ve şantiye asistanı (yazılı/sesli) Pro'ya özel.
+- Yeni satın alma sayfası: yıllık/aylık fiyatlar, satın almaları geri yükleme, abonelik koşulları. Pro alınınca kilitler anında açılır.
+- Ana sayfada Pro'ya özel bölümlerde "Pro" rozeti; Projeler ekranında kullanılan proje sayısı gösterilir.
+
 Ölçü Defteri 2.9.4 (versionCode 87)
 - Google girişi: telefondaki hesap seçicisi başarısız olursa tarayıcıyla güvenli girişe otomatik geçiş geri getirildi ('Tarayıcıyla dene' bağlantısı gizli kalıyor).
 

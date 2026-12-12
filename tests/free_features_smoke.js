@@ -8,7 +8,7 @@ class El {
   constructor(){
     this.value = ''; this.innerHTML = ''; this.textContent = ''; this.dataset = {};
     this.style = {}; this.children = []; this.scrollTop = 0; this.scrollHeight = 0;
-    this.classList = {toggle(){},add(){},remove(){}};
+    this.classList = {toggle(){},add(){},remove(){},contains(){return false}};
     this.listeners = {};
   }
   addEventListener(name, cb){this.listeners[name] = cb;}
@@ -57,7 +57,11 @@ for(let i=1;i<=3;i++){
   get('newProjectName').value = `Şantiye ${i}`;
   get('addProject').onclick();
 }
-assert.strictEqual(vm.runInContext('data.projects.length',context),3,'free project creation must be unlimited');
+assert.strictEqual(vm.runInContext('data.projects.length',context),3,'free users can create 3 projects');
+get('newProjectName').value = 'Şantiye 4';
+get('addProject').onclick();
+assert.strictEqual(vm.runInContext('data.projects.length',context),3,'4th project must require Pro');
+assert.strictEqual(get('paywallTitle').textContent,'Proje sınırına ulaştın','project limit must open the paywall');
 // Direct measurements: create three records in the current (third) project.
 vm.runInContext("cat='İç Sıva';area='Salon';workItem='Kaba Sıva';",context);
 for(let i=1;i<=3;i++){
@@ -65,16 +69,29 @@ for(let i=1;i<=3;i++){
   get('save').onclick();
 }
 assert.strictEqual(vm.runInContext('activeProject().records.length',context),3,'free measurement creation must be unlimited');
+window.lastScreen = 'home';
 get('openAI').onclick();
-assert.strictEqual(window.lastScreen,'ai','free user should be able to open AI page');
+assert.strictEqual(window.lastScreen,'home','free user must not open the assistant');
+assert.strictEqual(get('paywallTitle').textContent,'Asistan Pro ile çalışır','assistant must open the paywall');
 get('voice').onclick();
-assert.strictEqual(voiceStarts,1,'free user should be able to start native voice recognition');
+assert.strictEqual(voiceStarts,0,'free user must not start voice assistant');
+// Pro entitlement unlocks everything.
+vm.runInContext('updateProUI(true,"")',context);
+get('newProjectName').value = 'Şantiye 4';
+get('addProject').onclick();
+assert.strictEqual(vm.runInContext('data.projects.length',context),4,'Pro users have unlimited projects');
+vm.runInContext("cat='İç Sıva';area='Salon';workItem='Kaba Sıva';",context);
+for(let i=1;i<=3;i++){get('a').value=String(i+1);get('b').value='2';get('unit').value='m2';get('save').onclick();}
+get('openAI').onclick();
+assert.strictEqual(window.lastScreen,'ai','Pro user opens the assistant');
+get('voice').onclick();
+assert.strictEqual(voiceStarts,1,'Pro user starts voice recognition');
 (async()=>{
   get('aiText').value = 'merhaba';
   await vm.runInContext('aiParse(false)',context);
-  assert.match(get('aiResult').innerHTML,/Merhaba/i,'free AI processing must produce a response');
+  assert.match(get('aiResult').innerHTML,/Merhaba/i,'Pro AI processing must produce a response');
   get('aiText').value = 'Doğu cephe kaba sıva 12 x 10 kaydet';
   await vm.runInContext('aiParse(false)',context);
-  assert.strictEqual(vm.runInContext('activeProject().records.length',context),4, 'free AI must be able to save an additional measurement');
-  console.log('PASS: 3 free projects, 3 manual records, 1 AI record, AI page, native voice, text AI, no forced paywall');
+  assert.strictEqual(vm.runInContext('activeProject().records.length',context),4, 'Pro AI must be able to save an additional measurement');
+  console.log('PASS: 3 free projects, 4th gated, AI gated for free, Pro unlocks projects + AI + voice, no forced paywall');
 })().catch(e=>{console.error(e);process.exitCode=1});

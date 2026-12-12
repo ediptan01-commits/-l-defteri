@@ -145,3 +145,31 @@ body #entry .calc{margin-top:14px;font-size:20px;padding:14px}
 body #entry select#unit{margin-top:6px}
 body #entry .calc{background:#F3F5F8;color:var(--ink);border:1px solid var(--line)}
 .logoPreview[data-note]::after{content:attr(data-note);display:block;color:var(--muted);font-size:13px}
+
+/* Pro sınırları: kilit rozeti, kilitli bölüm, satın alma sayfası */
+.proTag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--tape);color:var(--ink);font-size:12px;font-weight:800;letter-spacing:.02em;flex:none}
+body.proLocked #proBtn b::after,body.proLocked #openAI b::after,body.proLocked .aiHomeCard label::after{content:"Pro";display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--tape);color:var(--ink);font-size:11px;font-weight:800;vertical-align:2px}
+.lockBar{display:none}
+body.proLocked .proGated{position:relative}
+body.proLocked .proGated>:not(h3):not(.lockBar){opacity:.38;pointer-events:none;filter:grayscale(1)}
+body.proLocked .proGated .lockBar{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 12px;padding:10px 12px;border:1px dashed var(--tape-dark);border-radius:var(--r-md);background:#FFF8E1;color:var(--ink);font:inherit;font-size:15px;font-weight:650;text-align:left}
+.limitHint{margin:10px 0 0;color:var(--muted);font-size:14px}
+.proPerks{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:8px}
+.proPerks li{position:relative;padding-left:26px;font-size:15px;line-height:1.35}
+.proPerks li::before{content:"";position:absolute;left:4px;top:4px;width:11px;height:6px;border-left:2.5px solid var(--ok);border-bottom:2.5px solid var(--ok);transform:rotate(-45deg)}
+.paywall{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center}
+.paywall.hide{display:none}
+.paywallBackdrop{position:absolute;inset:0;background:rgba(28,36,48,.55)}
+.paywallSheet{position:relative;width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--surface);border-radius:22px 22px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));border-top:6px solid var(--tape);animation:pwUp .22s ease-out}
+.paywallGrip{width:40px;height:4px;border-radius:4px;background:var(--line);margin:2px auto 14px}
+.paywallSheet h2{margin:10px 0 6px;font-size:22px}
+.paywallSheet .paywallBuy{flex-direction:column;gap:0;margin:8px 0 0;line-height:1.2}
+.paywallSheet .paywallBuy small{font-size:13px;font-weight:500;opacity:.85}
+.paywallSheet .paywallBuy small:empty{display:none}
+.paywallSheet #paywallYearly{background:var(--tape);border-color:var(--tape-dark);color:var(--ink)}
+.paywallStatus{min-height:1.2em;margin:10px 0 0;text-align:center}
+.paywallSheet .textBtn{display:block;width:100%;min-height:44px;margin-top:2px}
+.paywallLegal{display:block;margin-top:10px;font-size:12px;line-height:1.4}
+body.paywallOpen{overflow:hidden}
+@keyframes pwUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.paywallSheet{animation:none}}

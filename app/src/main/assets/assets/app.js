@@ -98,6 +98,7 @@ function show(id,push=true){
 }
 window.addEventListener('popstate',e=>{const target=e.state?.screen||'home';show(target,false)});
 window.appGoBack=function(){
+  if(typeof closePaywall==='function'&&closePaywall())return true;
   if(currentScreen==='home'||currentScreen==='welcome')return false;
   if(history.state?.screen===currentScreen && history.length>1){history.back();return true;}
   const backMap={projects:'home',categories:'home',areas:'categories',entry:'categories',ai:'home',book:'home',notes:'home',tasks:'home',calculator:'home',pro:'home',auth:'welcome'};
@@ -331,9 +332,9 @@ function renderHome(){
  }).join(''):'<div class="emptyLine">İş kalemi toplamları burada görünecek.</div>';
 }
 $('homeSeeAll')?.addEventListener('click',()=>{if(requireProject())show('book')});
-function renderProjects(){let g=$('projectList');if(!g)return;let q=($('projectSearch')?.value||'').toLowerCase();g.innerHTML='';data.projects.filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>{let row=document.createElement('div');row.className='projectRow';row.innerHTML=`<div class="projectInfo"><b>${esc(p.name)}</b><small>${p.records.length} ölçü • ${(p.tasks||[]).filter(t=>!t.done).length} açık iş${p.id===data.activeId?' • aktif':''}</small></div><div class="projectActions"><button class="openProject">Aç</button><button class="renameProject">Düzenle</button>${data.projects.length>1?'<button class="deleteProject">Sil</button>':''}</div>`;row.querySelector('.openProject').onclick=()=>{data.activeId=p.id;save();show('home')};row.querySelector('.renameProject').onclick=()=>{let n=prompt('Proje adı:',p.name);if(n?.trim()){p.name=n.trim();save();renderProjects()}};let d=row.querySelector('.deleteProject');if(d)d.onclick=()=>{if(confirm(`“${p.name}” silinsin mi?`)){data.projects=data.projects.filter(x=>x.id!==p.id);data.activeId=data.projects[0].id;save();renderProjects()}};g.append(row)})}
+function renderProjects(){try{renderProLocks()}catch(_){}let g=$('projectList');if(!g)return;let q=($('projectSearch')?.value||'').toLowerCase();g.innerHTML='';data.projects.filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>{let row=document.createElement('div');row.className='projectRow';row.innerHTML=`<div class="projectInfo"><b>${esc(p.name)}</b><small>${p.records.length} ölçü • ${(p.tasks||[]).filter(t=>!t.done).length} açık iş${p.id===data.activeId?' • aktif':''}</small></div><div class="projectActions"><button class="openProject">Aç</button><button class="renameProject">Düzenle</button>${data.projects.length>1?'<button class="deleteProject">Sil</button>':''}</div>`;row.querySelector('.openProject').onclick=()=>{data.activeId=p.id;save();show('home')};row.querySelector('.renameProject').onclick=()=>{let n=prompt('Proje adı:',p.name);if(n?.trim()){p.name=n.trim();save();renderProjects()}};let d=row.querySelector('.deleteProject');if(d)d.onclick=()=>{if(confirm(`“${p.name}” silinsin mi?`)){data.projects=data.projects.filter(x=>x.id!==p.id);data.activeId=data.projects[0].id;save();renderProjects()}};g.append(row)})}
 $('projectSearch').oninput=renderProjects;
-$('addProject').onclick=()=>{let n=$('newProjectName').value.trim();if(!n)return alert('Proje adı yaz.');let p={id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2),name:n,records:[],notes:[],tasks:[],photos:[]};data.projects.push(p);data.activeId=p.id;$('newProjectName').value='';save();show('home')};
+$('addProject').onclick=()=>{let n=$('newProjectName').value.trim();if(!n)return alert('Proje adı yaz.');if(!canAddProject())return requirePro('projects');let p={id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2),name:n,records:[],notes:[],tasks:[],photos:[]};data.projects.push(p);data.activeId=p.id;$('newProjectName').value='';save();show('home')};
 // Dosyayı Android paylaşım ekranıyla gönderir; tarayıcıda indirir.
 function utf8ToBase64(text){const bytes=new TextEncoder().encode(text);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin)}
 function shareTextFile(name,mime,text){try{if(window.AndroidFiles&&AndroidFiles.shareFile)return AndroidFiles.shareFile(name,mime,utf8ToBase64(text));const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return true}catch(_){return false}}
@@ -807,9 +808,11 @@ function smartAssistantPlan(text){
 }
 
 function runAIHomeCommand(text){
+  if(!requirePro('ai'))return;
   const ai=$('aiText'); if(!ai)return; ai.value=text; show('ai'); setTimeout(()=>aiParse(false),60);
 }
 async function aiParse(fromVoice=false){
+  if(!requirePro('ai'))return;
   const override=window.__smartAssistantOverride||null;
   if(override)window.__smartAssistantOverride=null;
   const p=activeProject();
@@ -1010,17 +1013,63 @@ async function aiParse(fromVoice=false){
     if(fromVoice&&window.AndroidTTS?.speak)AndroidTTS.speak('İşlem sırasında bir hata oluştu.');
   }finally{$('aiParse').disabled=false;}
 }
-$('aiParse').onclick=()=>aiParse(false);$('voice').onclick=()=>{ $('aiResult').innerHTML='<b>Dinliyorum...</b> Ölçü, malzeme veya yapılacak işi söyle.';if(window.AndroidVoice){AndroidVoice.startVoice();return}let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return voiceError('Bu cihazda ses tanıma desteklenmiyor.');let r=new SR();r.lang='tr-TR';r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>handleNativeVoice(e.results[0][0].transcript);r.onerror=e=>voiceError(e.error||'Ses tanınamadı.');try{r.start()}catch(e){voiceError('Sesli giriş başlatılamadı.')}};
+$('aiParse').onclick=()=>aiParse(false);$('voice').onclick=()=>{if(!requirePro('ai'))return; $('aiResult').innerHTML='<b>Dinliyorum...</b> Ölçü, malzeme veya yapılacak işi söyle.';if(window.AndroidVoice){AndroidVoice.startVoice();return}let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return voiceError('Bu cihazda ses tanıma desteklenmiyor.');let r=new SR();r.lang='tr-TR';r.interimResults=false;r.maxAlternatives=1;r.onresult=e=>handleNativeVoice(e.results[0][0].transcript);r.onerror=e=>voiceError(e.error||'Ses tanınamadı.');try{r.start()}catch(e){voiceError('Sesli giriş başlatılamadı.')}};
 $('aiClear')?.addEventListener('click',()=>{aiConversation=[];if($('aiChat'))$('aiChat').innerHTML='';if($('aiResult'))$('aiResult').textContent='Sohbet temizlendi.';});
 $('aiStop')?.addEventListener('click',()=>{try{speechSynthesis?.cancel()}catch(_){} if(window.AndroidTTS?.stop)AndroidTTS.stop();});
 const calcField=$('calcInput'); const calcNormalize=()=>calcField.value.replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-'); const runCalc=()=>{let x=calcNormalize().replace(/[^0-9+\-*/().\s]/g,'');if(!x.trim())return;try{let v=Function('\"use strict\";return ('+x+')')();if(!Number.isFinite(v))throw 0;$('calcResult').textContent=Number(v.toFixed(4));}catch(_){$('calcResult').textContent='Hatalı işlem';}}; $('doCalc').onclick=runCalc; document.querySelectorAll('#calcKeys [data-key]').forEach(btn=>btn.onclick=()=>{let k=btn.dataset.key;if(k==='=')return runCalc();if(k==='clear'){calcField.value='';$('calcResult').textContent='0';return;}if(k==='back'){calcField.value=calcField.value.slice(0,-1);return;}calcField.value+=k==='.'?',':k;}); calcField.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runCalc();}});
 function reportText(){let p=activeProject(),s=`${p.name}\n\nÖLÇÜLER\n`;p.records.forEach(r=>s+=`${r.cat} / ${r.workItem||r.area}${r.workItem&&r.area&&r.workItem!==r.area?' / '+r.area:''}${r.floor?' / '+r.floor:''}: ${window.OdMeasure.formulaText(r)} = ${r.value} ${fmtUnit(r.unit)}${r.price?' • '+r.price+' ₺/birim':''}\n`);s+='\nNOT / MALZEMELER\n';p.notes.forEach(n=>s+=`${n.qty?n.qty+' '+n.unit+' ':''}${n.text}\n`);s+='\nYAPILACAKLAR / EKSİKLER\n';p.tasks.forEach(t=>s+=`${t.done?'[x]':'[ ]'} ${t.text}\n`);return s}
 $('copy').onclick=()=>{let s=reportText();if(navigator.share)navigator.share({title:activeProject().name,text:s}).catch(()=>{});else navigator.clipboard?.writeText(s).then(()=>alert('Defter kopyalandı.')).catch(()=>alert(s))};$('pdf').onclick=()=>{let s=reportText();if(window.AndroidPrint&&AndroidPrint.printReport){AndroidPrint.printReport(s);return;}let w=window.open('','_blank');if(!w)return alert('Yazdırma penceresi açılamadı.');w.document.write('<pre style="font:14px Arial;white-space:pre-wrap">'+esc(s)+'</pre>');w.document.close();w.focus();setTimeout(()=>w.print(),300)};
-$('new').onclick=()=>{if(!requireProject())return;renderCats();show('categories')};$('openAI').onclick=()=>{show('ai')};$('bookBtn').onclick=()=>{if(requireProject())show('book')};$('noteBtn').onclick=()=>{if(requireProject())show('notes')};$('taskBtn').onclick=()=>{if(requireProject())show('tasks')};$('calcBtn').onclick=()=>show('calculator');$('project').onclick=()=>show('projects');$('projectSelectBtn').onclick=()=>$('projectPicker').classList.toggle('hide');$('clear').onclick=()=>{let p=requireProject();if(!p)return;if(confirm('Bu projenin tüm ölçüleri silinsin mi?')){p.records=[];save();renderBook()}};
+$('new').onclick=()=>{if(!requireProject())return;renderCats();show('categories')};$('openAI').onclick=()=>{if(requirePro('ai'))show('ai')};$('bookBtn').onclick=()=>{if(requireProject())show('book')};$('noteBtn').onclick=()=>{if(requireProject())show('notes')};$('taskBtn').onclick=()=>{if(requireProject())show('tasks')};$('calcBtn').onclick=()=>show('calculator');$('project').onclick=()=>show('projects');$('projectSelectBtn').onclick=()=>$('projectPicker').classList.toggle('hide');$('clear').onclick=()=>{let p=requireProject();if(!p)return;if(confirm('Bu projenin tüm ölçüleri silinsin mi?')){p.records=[];save();renderBook()}};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.go;if(['categories','book','notes','tasks','pro'].includes(id)&&!requireProject())return;if(id==='categories')renderCats();if(id==='pro')renderPro();show(id)});document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>window.appGoBack());
+// PRO SINIRLARI
+// Ücretsiz: 3 proje, ölçü/defter/not/iş/hesap makinesi, ölçü raporu.
+// Pro: sınırsız proje, teklif (PDF/Excel/paylaşım), dönemsel hakediş, asistan, logo, reklamsız.
+const FREE_PROJECT_LIMIT=3;
+const PRO_REASONS={
+  projects:{title:'Proje sınırına ulaştın',text:'Ücretsiz sürümde en fazla 3 proje açabilirsin. Mevcut projelerin yerinde kalır; yenilerini açmak için Pro\'ya geç.'},
+  quote:{title:'Teklif Pro ile hazırlanır',text:'Ölçülerinden birim fiyatlı teklif çıkar, PDF ya da Excel olarak müşterine gönder.'},
+  period:{title:'Hakediş Pro ile hazırlanır',text:'Dönemi kapat, o döneme ait ölçüleri ve kümülatif toplamı hakediş belgesine dök.'},
+  ai:{title:'Asistan Pro ile çalışır',text:'Ölçüyü yazarak ya da konuşarak kaydet, toplamları ve açık işleri sor.'},
+  general:{title:'Ölçü Defteri Pro',text:'Sınırsız proje, teklif, hakediş ve asistan tek abonelikte.'}
+};
+function isPro(){return window.isProUser===true}
+function canAddProject(){return isPro()||data.projects.length<FREE_PROJECT_LIMIT}
+function requirePro(kind){if(isPro())return true;openPaywall(kind);return false}
+function hasBilling(){return !!(window.AndroidBilling&&AndroidBilling.buyMonthly)}
+function openPaywall(kind){
+  const r=PRO_REASONS[kind]||PRO_REASONS.general,pw=$('paywall');if(!pw)return alert(r.title+'\n\n'+r.text);
+  $('paywallTitle').textContent=r.title;$('paywallReason').textContent=r.text;
+  $('paywallStatus').textContent=hasBilling()?'':'Satın alma Google Play\'den yüklenen uygulamada yapılır.';
+  pw.dataset.kind=kind||'general';pw.classList.remove('hide');document.body?.classList?.add('paywallOpen');
+  setTimeout(()=>{try{$('paywallYearly').focus({preventScroll:true})}catch(_){}},50);
+}
+function closePaywall(){const pw=$('paywall');if(!pw||pw.classList.contains('hide'))return false;pw.classList.add('hide');document.body?.classList?.remove('paywallOpen');return true}
+window.closePaywall=closePaywall;
+function paywallBuy(plan){
+  if(!hasBilling()){$('paywallStatus').textContent='Satın alma Google Play\'den yüklenen uygulamada yapılır.';return}
+  $('paywallStatus').textContent='Google Play açılıyor...';
+  try{plan==='yearly'?AndroidBilling.buyYearly():AndroidBilling.buyMonthly()}catch(_){$('paywallStatus').textContent='Google Play satın alma ekranı açılamadı. Tekrar dene.'}
+}
+$('paywallYearly')?.addEventListener('click',()=>paywallBuy('yearly'));
+$('paywallMonthly')?.addEventListener('click',()=>paywallBuy('monthly'));
+$('paywallRestore')?.addEventListener('click',()=>{if(!hasBilling())return paywallBuy('');$('paywallStatus').textContent='Satın almalar kontrol ediliyor...';try{AndroidBilling.restore()}catch(_){$('paywallStatus').textContent='Satın almalar kontrol edilemedi.'}});
+document.querySelectorAll('[data-paywall-close]').forEach(b=>b.addEventListener('click',closePaywall));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePaywall()});
+// Pro ekranındaki kilitli bölümler: tıklamayı yakala, satın alma sayfasını aç.
+document.querySelectorAll('.proGated').forEach(sec=>{
+  if(!sec.querySelector('.lockBar')){const bar=document.createElement('button');bar.type='button';bar.className='lockBar';bar.dataset.gate=sec.dataset.gate;bar.innerHTML='<span class="proTag">Pro</span><span>Bu bölümü açmak için Pro\'ya geç</span>';sec.insertBefore(bar,sec.children[1]||null)}
+  sec.addEventListener('click',e=>{if(isPro())return;e.preventDefault();e.stopPropagation();openPaywall(sec.dataset.gate)},true);
+});
+function renderProLocks(){
+  const pro=isPro();document.body?.classList?.toggle('proLocked',!pro);
+  const h=$('projectLimitHint');
+  if(h){const n=data.projects.length;h.classList.toggle('hide',pro);h.textContent=n>=FREE_PROJECT_LIMIT?`${n}/${FREE_PROJECT_LIMIT} proje kullanıldı. Yeni proje için Pro gerekir.`:`Ücretsiz sürümde ${FREE_PROJECT_LIMIT} projeden ${n} tanesi kullanıldı.`}
+  if(pro)closePaywall();
+}
 // GOOGLE PLAY PRO SATIN ALMA / ABONELİK
 function updateProUI(pro,price){
-  window.isProUser=!!pro;
+  const was=window.isProUser===true;window.isProUser=!!pro;renderProLocks();
+  if(pro&&!was&&$('paywallStatus'))$('paywallStatus').textContent='';
   const s=$('proPurchaseStatus');
   if(s) s.textContent=pro?'✓ Pro erişiminiz aktif.':(price?'Tek seferlik Pro: '+price:"Google Play ürünleri hazırlanıyor.");
 }
@@ -1028,10 +1077,11 @@ window.billingReady=function(price){let pro=false;try{pro=JSON.parse(AndroidBill
 window.billingSubscriptionsReady=function(monthly,yearly){
   const m=$('monthlyPrice'),y=$('yearlyPrice');
   if(m)m.textContent=monthly?' — '+monthly:''; if(y)y.textContent=yearly?' — '+yearly:'';
+  const pm=$('paywallMonthlyPrice'),py=$('paywallYearlyPrice');if(pm)pm.textContent=monthly?monthly+' / ay':'';if(py)py.textContent=yearly?yearly+' / yıl':'';
   try{const st=JSON.parse(AndroidBilling.status());updateProUI(!!st.pro,'')}catch(_){}
 };
 window.billingEntitlement=function(pro){updateProUI(!!pro,'');};
-window.billingError=function(msg){const s=$('proPurchaseStatus');if(s)s.textContent='⚠ '+String(msg||'Google Play işlemi tamamlanamadı.');};
+window.billingError=function(msg){const t='⚠ '+String(msg||'Google Play işlemi tamamlanamadı.');const s=$('proPurchaseStatus');if(s)s.textContent=t;const w=$('paywallStatus');if(w)w.textContent=t;};
 $('buyMonthly')?.addEventListener('click',()=>{try{AndroidBilling.buyMonthly()}catch(_){billingError('Aylık abonelik başlatılamadı.')}});
 $('buyYearly')?.addEventListener('click',()=>{try{AndroidBilling.buyYearly()}catch(_){billingError('Yıllık abonelik başlatılamadı.')}});
 $('manageSubscription')?.addEventListener('click',()=>{try{AndroidBilling.manageSubscriptions()}catch(_){billingError('Abonelik yönetimi açılamadı.')}});
@@ -1061,6 +1111,7 @@ $('continueFree')?.addEventListener('click',()=>{
   if(localStorage.getItem('od5_welcomed')==='1'){renderHome();renderProjects();show('home');}
   else show('welcome');
 });
+renderProLocks();
 // Satın alma ekranı kullanıcı istemedikçe açılmaz; ücretsiz kullanıcılar doğrudan uygulamaya girer.
 if(localStorage.getItem('od5_welcomed')==='1'){renderHome();renderProjects();show('home');}
 else show('welcome');
