@@ -37,20 +37,21 @@ final class UpdateHelper {
     private final SharedPreferences prefs;
     private boolean flowShowing;
 
-    private final InstallStateUpdatedListener listener = state -> {
-        int st = state.installStatus();
-        if (st == InstallStatus.DOWNLOADING && state.totalBytesToDownload() > 0) {
-            ui.onProgress((int) (100 * state.bytesDownloaded() / state.totalBytesToDownload()));
-        } else if (st == InstallStatus.DOWNLOADED) {
-            ui.onDownloaded();
-        }
-    };
+    private final InstallStateUpdatedListener listener;
 
     UpdateHelper(Activity activity, Ui ui) {
         this.activity = activity;
         this.ui = ui;
         this.manager = AppUpdateManagerFactory.create(activity);
         this.prefs = activity.getSharedPreferences("app_update", Activity.MODE_PRIVATE);
+        this.listener = state -> {
+            int st = state.installStatus();
+            if (st == InstallStatus.DOWNLOADING && state.totalBytesToDownload() > 0) {
+                ui.onProgress((int) (100 * state.bytesDownloaded() / state.totalBytesToDownload()));
+            } else if (st == InstallStatus.DOWNLOADED) {
+                ui.onDownloaded();
+            }
+        };
         manager.registerListener(listener);
     }
 
