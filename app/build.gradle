@@ -28,8 +28,8 @@ android {
         applicationId 'com.olcudefteri.app'
         minSdk 26
         targetSdk 36
-        versionCode 88
-        versionName "2.9.5"
+        versionCode 89
+        versionName "2.9.6"
     }
 
     dependencies {

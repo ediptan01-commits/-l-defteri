@@ -1,0 +1,23 @@
+Ölçü Defteri — Google Play mağaza görselleri
+
+Dosyalar
+- telefon/01-defter.png … 08-projeler.png : telefon ekran görüntüleri, 1080×1920 PNG (sırası dosya adındaki gibi)
+- one-cikan-gorsel.png                     : öne çıkan görsel, 1024×500 PNG
+Ekranlardaki proje, müşteri ve firma adları örnek verilerdir (Yıldız Sitesi B Blok, Demir Yapı Dekorasyon).
+Asistan, teklif ve hakediş görsellerinde "Pro" etiketi var; bu özellikler Pro aboneliğine özeldir.
+
+A) Elle yükleme (en hızlı)
+Play Console > Ölçü Defteri > Büyüme > Mağaza varlığı > Ana mağaza girişi > Grafikler:
+1. Telefon ekran görüntüleri: eskilerini sil, telefon/ klasöründeki 8 dosyayı sırayla sürükle.
+2. Öne çıkan grafik: one-cikan-gorsel.png
+3. Kaydet. Değişiklik "Yayın özeti" ekranından incelemeye gönderilir.
+
+B) GitHub'dan otomatik yükleme (bir kez kurulum gerekir)
+1. Google Cloud Console'da (Play Console'a bağlı proje) "Google Play Android Developer API"yi etkinleştir.
+2. IAM > Hizmet hesapları > yeni hizmet hesabı oluştur > Anahtarlar > JSON anahtar indir.
+3. Play Console > Kullanıcılar ve izinler > Yeni kullanıcı davet et: hizmet hesabının e-posta adresi;
+   uygulama izni: "Mağaza girişini yönet" (Store presence).
+4. GitHub > -l-defteri deposu > Settings > Secrets and variables > Actions > New repository secret:
+   ad PLAY_SERVICE_ACCOUNT_JSON, değer indirilen JSON dosyasının tüm içeriği.
+5. Actions > "Play mağaza görsellerini yükle" > Run workflow. Önce "Sadece doğrula" açık çalıştır,
+   sorun yoksa kapatıp yeniden çalıştır; görseller tr-TR mağaza girişine yüklenip yayımlanır.

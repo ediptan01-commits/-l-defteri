@@ -1,0 +1,30 @@
+name: Play mağaza görsellerini yükle
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Sadece doğrula (yayımlama)"
+        type: boolean
+        default: true
+      lang:
+        description: "Mağaza dili"
+        default: "tr-TR"
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-api-python-client google-auth
+      - name: Görselleri yükle
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON gizli anahtarı tanımlı değil (docs/magaza/YUKLEME.txt)"; exit 1
+          fi
+          python tools/play_listing_images.py --lang "${{ inputs.lang }}" ${{ inputs.dry_run && '--dry-run' || '' }}

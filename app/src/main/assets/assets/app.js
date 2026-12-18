@@ -616,7 +616,7 @@ function floorFromText(t){
 function unitFromText(t){if(/\bm3\b|metreküp|metre küp/.test(t))return'm3';if(/\bmt\b|metretül|metre tül/.test(t))return'mtul';if(/\bmetre\b|\bm\b/.test(t))return'metre';if(/\badet\b/.test(t))return'adet';return'm2'}
 function fallbackMeasureFromText(text){
  const t=normalizeText(text);
- if(!/(ölç|\bmetrekare\b|\bm2\b|\buzunlu|\bgenişlik|\byükseklik|\bx\b|['’]e\b)/i.test(t))return null;
+ if(!/(ölç|\bmetrekare\b|\bm2\b|\buzunlu|\bgenişlik|\byükseklik|\bx\b|['’]y?[ea]\b)/i.test(t))return null;
  const nums=numberTokens(t); if(nums.length<2)return null;
  let category='';
  if(/dış cephe|ön cephe|arka cephe|sağ yan|sol yan|kör cephe|kuzey cephe|güney cephe|doğu cephe|batı cephe/.test(t))category='Dış Cephe';
@@ -670,11 +670,11 @@ function aiFallbackActionsFromText(text){
   const projectName=projectNames.find(n=>low.includes(n.toLocaleLowerCase('tr-TR')))||'';
   const add=(x)=>{if(projectName)x.projectName=projectName;out.push(x)};
   const screenRules=[
-    [/(ölçü defteri|ölçüleri|defteri).*(aç|göster)|ölçü defterini aç/,'book'],
-    [/(not defteri|not \/ malzeme|malzeme defteri).*(aç|göster)|not defterini aç/,'notes'],
-    [/(yapılacaklar|eksikler|görevler).*(aç|göster)/,'tasks'],
-    [/(proje(ler)?).*(aç|göster|seç)/,'projects'],
-    [/(hesap makinesi|hesaplama).*(aç|göster)/,'calculator']
+    [/(ölçü defteri|ölçüleri|defteri).*(?:^|\s)(aç|göster)|ölçü defterini aç/,'book'],
+    [/(not defteri|not \/ malzeme|malzeme defteri).*(?:^|\s)(aç|göster)|not defterini aç/,'notes'],
+    [/(yapılacaklar|eksikler|görevler).*(?:^|\s)(aç|göster)/,'tasks'],
+    [/(proje(ler)?).*(?:^|\s)(aç|göster|seç)/,'projects'],
+    [/(hesap makinesi|hesaplama).*(?:^|\s)(aç|göster)/,'calculator']
   ];
   screenRules.forEach(([rx,screen])=>{if(rx.test(low))out.push({type:'open_screen',screen});});
 

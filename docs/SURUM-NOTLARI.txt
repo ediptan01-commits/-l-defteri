@@ -1,3 +1,10 @@
+Ölçü Defteri 2.9.6 (versionCode 89)
+- Asistan: uygulamanın kendi örneği "Doğu cephe kaba sıva 12'ye 10 kaydet" anlaşılmıyordu ('ye/'ya/'a/'e ekli ölçüler); düzeltildi.
+- Asistan: içinde "kaç" geçen sorular ("toplam kaç m² ...") yanlışlıkla Projeler ekranını açıyordu; düzeltildi.
+- Yapılacaklar: onay kutusu metnin üstünde kayık duruyordu; artık solda hizalı.
+- Not ekranındaki örnek metinde görünen "\n" karakterleri kaldırıldı.
+- Yeni Google Play mağaza görselleri (docs/magaza) ve mağaza görsellerini yükleyen GitHub iş akışı.
+
 Ölçü Defteri 2.9.5 (versionCode 88)
 - Pro sürümü: ücretsiz kullanımda en fazla 3 proje açılabilir; 4. projede Pro satın alma sayfası açılır (mevcut projeler silinmez).
 - Teklif (önizleme, PDF, Excel, paylaşım), dönemsel hakediş ve şantiye asistanı (yazılı/sesli) Pro'ya özel.

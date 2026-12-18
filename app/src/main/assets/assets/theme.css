@@ -173,3 +173,9 @@ body.proLocked .proGated .lockBar{display:flex;align-items:center;gap:10px;width
 body.paywallOpen{overflow:hidden}
 @keyframes pwUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.paywallSheet{animation:none}}
+
+/* Yapılacaklar: onay kutusu metnin solunda */
+body .taskItem{display:flex;align-items:center;gap:12px}
+body .taskItem label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;margin:0;font-size:16px}
+body .taskItem input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--ink)}
+body .taskItem.done label{color:var(--muted);text-decoration:line-through}
