@@ -28,8 +28,8 @@ android {
         applicationId 'com.olcudefteri.app'
         minSdk 26
         targetSdk 36
-        versionCode 89
-        versionName "2.9.6"
+        versionCode 90
+        versionName "2.9.7"
     }
 
     dependencies {
@@ -40,6 +40,7 @@ android {
         implementation 'androidx.credentials:credentials:1.6.0'
         implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
         implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.0'
+        implementation 'com.google.android.play:app-update:2.1.0'
     }
 
     buildTypes {

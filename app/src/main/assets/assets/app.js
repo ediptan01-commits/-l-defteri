@@ -1021,6 +1021,17 @@ function reportText(){let p=activeProject(),s=`${p.name}\n\nÖLÇÜLER\n`;p.reco
 $('copy').onclick=()=>{let s=reportText();if(navigator.share)navigator.share({title:activeProject().name,text:s}).catch(()=>{});else navigator.clipboard?.writeText(s).then(()=>alert('Defter kopyalandı.')).catch(()=>alert(s))};$('pdf').onclick=()=>{let s=reportText();if(window.AndroidPrint&&AndroidPrint.printReport){AndroidPrint.printReport(s);return;}let w=window.open('','_blank');if(!w)return alert('Yazdırma penceresi açılamadı.');w.document.write('<pre style="font:14px Arial;white-space:pre-wrap">'+esc(s)+'</pre>');w.document.close();w.focus();setTimeout(()=>w.print(),300)};
 $('new').onclick=()=>{if(!requireProject())return;renderCats();show('categories')};$('openAI').onclick=()=>{if(requirePro('ai'))show('ai')};$('bookBtn').onclick=()=>{if(requireProject())show('book')};$('noteBtn').onclick=()=>{if(requireProject())show('notes')};$('taskBtn').onclick=()=>{if(requireProject())show('tasks')};$('calcBtn').onclick=()=>show('calculator');$('project').onclick=()=>show('projects');$('projectSelectBtn').onclick=()=>$('projectPicker').classList.toggle('hide');$('clear').onclick=()=>{let p=requireProject();if(!p)return;if(confirm('Bu projenin tüm ölçüleri silinsin mi?')){p.records=[];save();renderBook()}};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.go;if(['categories','book','notes','tasks','pro'].includes(id)&&!requireProject())return;if(id==='categories')renderCats();if(id==='pro')renderPro();show(id)});document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>window.appGoBack());
+// UYGULAMA İÇİ GÜNCELLEME (Google Play): indirme ilerlemesi ve "Yeniden başlat" çubuğu
+window.appUpdateProgress=function(pct){
+  const bar=$('updateBar');if(!bar||!$('updateRestart').classList.contains('hide'))return;
+  bar.classList.remove('hide');$('updateTitle').textContent='Güncelleme indiriliyor'+(pct>0?' · %'+Math.min(99,pct):'');
+};
+window.appUpdateReady=function(){
+  const bar=$('updateBar');if(!bar)return;
+  $('updateTitle').textContent='Yeni sürüm hazır';$('updateText').textContent='Kurmak için yeniden başlat; verilerin silinmez.';
+  $('updateRestart').classList.remove('hide');bar.classList.remove('hide');
+};
+$('updateRestart')?.addEventListener('click',()=>{try{save()}catch(_){}try{AndroidUpdate.complete()}catch(_){}});
 // PRO SINIRLARI
 // Ücretsiz: 3 proje, ölçü/defter/not/iş/hesap makinesi, ölçü raporu.
 // Pro: sınırsız proje, teklif (PDF/Excel/paylaşım), dönemsel hakediş, asistan, logo, reklamsız.

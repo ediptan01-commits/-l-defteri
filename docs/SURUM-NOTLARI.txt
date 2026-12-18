@@ -1,3 +1,9 @@
+Ölçü Defteri 2.9.7 (versionCode 90)
+- Uygulama içi güncelleme (Google Play): açılışta yeni sürüm varsa güncelleme sorulur, indirme arka planda sürer,
+  bitince alttaki "Yeni sürüm hazır — Yeniden başlat" çubuğuyla kurulur. "Şimdi değil" denirse 48 saat tekrar sorulmaz.
+- Yeni sürüm 5 gündür yayındaysa ya da Play'de yüksek öncelikle (4-5) gönderildiyse güncelleme zorunlu (tam ekran) olur.
+- Yalnızca Play Store'dan yüklenen uygulamada çalışır; ilk pencere 2.9.7'den sonraki sürüm yayınlandığında görülür.
+
 Ölçü Defteri 2.9.6 (versionCode 89)
 - Asistan: uygulamanın kendi örneği "Doğu cephe kaba sıva 12'ye 10 kaydet" anlaşılmıyordu ('ye/'ya/'a/'e ekli ölçüler); düzeltildi.
 - Asistan: içinde "kaç" geçen sorular ("toplam kaç m² ...") yanlışlıkla Projeler ekranını açıyordu; düzeltildi.

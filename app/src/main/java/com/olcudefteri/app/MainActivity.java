@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SPEECH = 702;
     private static final int REQ_FILE = 703;
     private WebView web;
+    private UpdateHelper updateHelper;
     private AdView bannerAdView;
     private boolean bannerLoaded = false;
     private int lastNavInset = 0;
@@ -207,6 +208,12 @@ public class MainActivity extends Activity {
             @Override public void onError(String message) { sendJs("window.billingError && window.billingError(" + JSONObject.quote(message) + ")"); }
         });
         web.addJavascriptInterface(new BillingBridge(), "AndroidBilling");
+        web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
+        updateHelper = new UpdateHelper(this, new UpdateHelper.Ui() {
+            @Override public void onDownloaded() { sendJs("window.appUpdateReady && window.appUpdateReady()"); }
+            @Override public void onProgress(int percent) { sendJs("window.appUpdateProgress && window.appUpdateProgress(" + percent + ")"); }
+        });
+        updateHelper.checkSoon();
         setContentView(root);
         MobileAds.initialize(this, initializationStatus -> runOnUiThread(() -> {
             mobileAdsInitialized = true;
@@ -282,6 +289,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == UpdateHelper.REQ_UPDATE) { if (updateHelper != null) updateHelper.onActivityResult(requestCode, resultCode); return; }
         if (requestCode == REQ_SPEECH && resultCode == RESULT_OK && data != null) {
             ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (r != null && !r.isEmpty()) {
@@ -806,7 +814,15 @@ public class MainActivity extends Activity {
             if ("false".equals(value) || "null".equals(value)) finish();
         });
     }
+    @Override protected void onResume() {
+        super.onResume();
+        if (updateHelper != null) updateHelper.onResume();
+    }
+    private class UpdateBridge {
+        @JavascriptInterface public void complete() { runOnUiThread(() -> { if (updateHelper != null) updateHelper.completeUpdate(); }); }
+    }
     @Override protected void onDestroy() {
+        if (updateHelper != null) { updateHelper.destroy(); updateHelper = null; }
         if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
         if (billingManager != null) { billingManager.destroy(); billingManager = null; }
         if (bannerAdView != null) { bannerAdView.destroy(); bannerAdView = null; }
