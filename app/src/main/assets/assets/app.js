@@ -1023,20 +1023,14 @@ $('copy').onclick=()=>{let s=reportText();if(navigator.share)navigator.share({ti
 $('new').onclick=()=>{if(!requireProject())return;renderCats();show('categories')};$('openAI').onclick=()=>{if(requirePro('ai'))show('ai')};$('bookBtn').onclick=()=>{if(requireProject())show('book')};$('noteBtn').onclick=()=>{if(requireProject())show('notes')};$('taskBtn').onclick=()=>{if(requireProject())show('tasks')};$('calcBtn').onclick=()=>show('calculator');$('project').onclick=()=>show('projects');$('projectSelectBtn').onclick=()=>$('projectPicker').classList.toggle('hide');$('clear').onclick=()=>{let p=requireProject();if(!p)return;if(confirm('Bu projenin tüm ölçüleri silinsin mi?')){p.records=[];save();renderBook()}};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.go;if(['categories','book','notes','tasks','pro'].includes(id)&&!requireProject())return;if(id==='categories')renderCats();if(id==='pro')renderPro();show(id)});document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>window.appGoBack());
 // YENİ SÜRÜM PENCERESİ: Google Play'de yeni sürüm varsa Android tarafı window.appUpdateAvailable'ı çağırır.
-let updateRequired=false;
-window.appUpdateAvailable=function(versionCode,current,required){
+window.appUpdateAvailable=function(versionCode,current){
   const d=$('updateDialog');if(!d)return;
-  updateRequired=!!required;
   $('updCurrent').textContent=current?'Kullandığın sürüm '+current:'';
-  $('updTitle').textContent=required?'Önemli güncelleme':'Yeni sürüm hazır';
-  $('updText').textContent=required
-    ?'Bu güncelleme önemli düzeltmeler içeriyor. Devam etmek için Ölçü Defteri\'ni güncelle; projelerin ve ölçülerin olduğu gibi kalır.'
-    :'Ölçü Defteri\'nin yeni sürümü Google Play\'de. Güncellemek bir dakikadan kısa sürer; projelerin ve ölçülerin olduğu gibi kalır.';
-  $('updLater').classList.toggle('hide',updateRequired);
   d.classList.remove('hide');document.body?.classList?.add('paywallOpen');
 };
-function closeUpdateDialog(){const d=$('updateDialog');if(!d||d.classList.contains('hide'))return false;if(updateRequired)return true;d.classList.add('hide');document.body?.classList?.remove('paywallOpen');try{AndroidUpdate.later()}catch(_){}return true}
-$('updNow')?.addEventListener('click',()=>{try{save()}catch(_){}try{AndroidUpdate.start()}catch(_){}if(!updateRequired){$('updateDialog').classList.add('hide');document.body?.classList?.remove('paywallOpen')}});
+function hideUpdateDialog(){const d=$('updateDialog');if(!d||d.classList.contains('hide'))return false;d.classList.add('hide');document.body?.classList?.remove('paywallOpen');return true}
+function closeUpdateDialog(){if(!hideUpdateDialog())return false;try{AndroidUpdate.later()}catch(_){}return true}
+$('updNow')?.addEventListener('click',()=>{try{save()}catch(_){}try{AndroidUpdate.start()}catch(_){}hideUpdateDialog()});
 $('updLater')?.addEventListener('click',closeUpdateDialog);
 // PRO SINIRLARI
 // Ücretsiz: 3 proje, ölçü/defter/not/iş/hesap makinesi, ölçü raporu.

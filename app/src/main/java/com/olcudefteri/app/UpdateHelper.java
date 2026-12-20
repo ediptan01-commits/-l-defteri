@@ -20,17 +20,14 @@ import com.google.android.play.core.install.model.UpdateAvailability;
  * Google Play'de yeni sürüm olup olmadığını uygulama içi güncelleme API'siyle öğrenir, ama Play'in penceresi yerine
  * uygulamanın kendi "Yeni sürüm mevcut" penceresini gösterir (window.appUpdateAvailable).
  * "Güncelle": Play'in uygulama içinde indirip kuran ekranı açılır; olmazsa Play Store sayfası açılır.
- * "Daha sonra": aynı sürüm ASK_AGAIN_HOURS saat sorulmaz. Sürüm IMMEDIATE_AFTER_DAYS gündür yayındaysa veya
- * Play'e yüksek öncelikle gönderildiyse pencere "Daha sonra" düğmesi olmadan, her açılışta gösterilir.
+ * "Daha sonra": aynı sürüm ASK_AGAIN_HOURS saat sorulmaz. Güncelleme hiçbir zaman zorunlu değildir.
  * Yalnızca Google Play'den yüklenen kurulumlarda çalışır; diğerlerinde sessizce hiçbir şey yapmaz.
  */
 final class UpdateHelper {
-    interface Ui { void onAvailable(int versionCode, String currentVersion, boolean required); }
+    interface Ui { void onAvailable(int versionCode, String currentVersion); }
 
     static final int REQ_UPDATE = 704;
     private static final String TAG = "OlcuUpdate";
-    private static final int IMMEDIATE_AFTER_DAYS = 5;
-    private static final int HIGH_PRIORITY = 4;
     private static final long ASK_AGAIN_HOURS = 48;
 
     private final Activity activity;
@@ -55,10 +52,8 @@ final class UpdateHelper {
         manager.getAppUpdateInfo().addOnSuccessListener(info -> {
             if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return;
             lastInfo = info;
-            Integer days = info.clientVersionStalenessDays();
-            boolean required = info.updatePriority() >= HIGH_PRIORITY || (days != null && days >= IMMEDIATE_AFTER_DAYS);
-            if (!required && snoozed(info.availableVersionCode())) return;
-            ui.onAvailable(info.availableVersionCode(), currentVersion(), required);
+            if (snoozed(info.availableVersionCode())) return;
+            ui.onAvailable(info.availableVersionCode(), currentVersion());
         }).addOnFailureListener(e -> Log.i(TAG, "Güncelleme kontrolü yapılamadı: " + e.getMessage()));
     }
 

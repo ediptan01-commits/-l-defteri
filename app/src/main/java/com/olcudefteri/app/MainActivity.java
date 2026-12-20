@@ -209,8 +209,8 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new BillingBridge(), "AndroidBilling");
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
-        updateHelper = new UpdateHelper(this, (versionCode, current, required) ->
-            sendJs("window.appUpdateAvailable && window.appUpdateAvailable(" + versionCode + "," + JSONObject.quote(current) + "," + required + ")"));
+        updateHelper = new UpdateHelper(this, (versionCode, current) ->
+            sendJs("window.appUpdateAvailable && window.appUpdateAvailable(" + versionCode + "," + JSONObject.quote(current) + ")"));
         updateHelper.checkSoon();
         setContentView(root);
         MobileAds.initialize(this, initializationStatus -> runOnUiThread(() -> {
