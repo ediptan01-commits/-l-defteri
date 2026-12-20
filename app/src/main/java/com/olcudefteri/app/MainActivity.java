@@ -209,10 +209,8 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new BillingBridge(), "AndroidBilling");
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
-        updateHelper = new UpdateHelper(this, new UpdateHelper.Ui() {
-            @Override public void onDownloaded() { sendJs("window.appUpdateReady && window.appUpdateReady()"); }
-            @Override public void onProgress(int percent) { sendJs("window.appUpdateProgress && window.appUpdateProgress(" + percent + ")"); }
-        });
+        updateHelper = new UpdateHelper(this, (versionCode, current, required) ->
+            sendJs("window.appUpdateAvailable && window.appUpdateAvailable(" + versionCode + "," + JSONObject.quote(current) + "," + required + ")"));
         updateHelper.checkSoon();
         setContentView(root);
         MobileAds.initialize(this, initializationStatus -> runOnUiThread(() -> {
@@ -819,10 +817,11 @@ public class MainActivity extends Activity {
         if (updateHelper != null) updateHelper.onResume();
     }
     private class UpdateBridge {
-        @JavascriptInterface public void complete() { runOnUiThread(() -> { if (updateHelper != null) updateHelper.completeUpdate(); }); }
+        @JavascriptInterface public void start() { runOnUiThread(() -> { if (updateHelper != null) updateHelper.startUpdate(); }); }
+        @JavascriptInterface public void later() { runOnUiThread(() -> { if (updateHelper != null) updateHelper.later(); }); }
     }
     @Override protected void onDestroy() {
-        if (updateHelper != null) { updateHelper.destroy(); updateHelper = null; }
+        updateHelper = null;
         if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
         if (billingManager != null) { billingManager.destroy(); billingManager = null; }
         if (bannerAdView != null) { bannerAdView.destroy(); bannerAdView = null; }

@@ -98,6 +98,7 @@ function show(id,push=true){
 }
 window.addEventListener('popstate',e=>{const target=e.state?.screen||'home';show(target,false)});
 window.appGoBack=function(){
+  if(typeof closeUpdateDialog==='function'&&closeUpdateDialog())return true;
   if(typeof closePaywall==='function'&&closePaywall())return true;
   if(currentScreen==='home'||currentScreen==='welcome')return false;
   if(history.state?.screen===currentScreen && history.length>1){history.back();return true;}
@@ -1021,17 +1022,22 @@ function reportText(){let p=activeProject(),s=`${p.name}\n\nÖLÇÜLER\n`;p.reco
 $('copy').onclick=()=>{let s=reportText();if(navigator.share)navigator.share({title:activeProject().name,text:s}).catch(()=>{});else navigator.clipboard?.writeText(s).then(()=>alert('Defter kopyalandı.')).catch(()=>alert(s))};$('pdf').onclick=()=>{let s=reportText();if(window.AndroidPrint&&AndroidPrint.printReport){AndroidPrint.printReport(s);return;}let w=window.open('','_blank');if(!w)return alert('Yazdırma penceresi açılamadı.');w.document.write('<pre style="font:14px Arial;white-space:pre-wrap">'+esc(s)+'</pre>');w.document.close();w.focus();setTimeout(()=>w.print(),300)};
 $('new').onclick=()=>{if(!requireProject())return;renderCats();show('categories')};$('openAI').onclick=()=>{if(requirePro('ai'))show('ai')};$('bookBtn').onclick=()=>{if(requireProject())show('book')};$('noteBtn').onclick=()=>{if(requireProject())show('notes')};$('taskBtn').onclick=()=>{if(requireProject())show('tasks')};$('calcBtn').onclick=()=>show('calculator');$('project').onclick=()=>show('projects');$('projectSelectBtn').onclick=()=>$('projectPicker').classList.toggle('hide');$('clear').onclick=()=>{let p=requireProject();if(!p)return;if(confirm('Bu projenin tüm ölçüleri silinsin mi?')){p.records=[];save();renderBook()}};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.go;if(['categories','book','notes','tasks','pro'].includes(id)&&!requireProject())return;if(id==='categories')renderCats();if(id==='pro')renderPro();show(id)});document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>window.appGoBack());
-// UYGULAMA İÇİ GÜNCELLEME (Google Play): indirme ilerlemesi ve "Yeniden başlat" çubuğu
-window.appUpdateProgress=function(pct){
-  const bar=$('updateBar');if(!bar||!$('updateRestart').classList.contains('hide'))return;
-  bar.classList.remove('hide');$('updateTitle').textContent='Güncelleme indiriliyor'+(pct>0?' · %'+Math.min(99,pct):'');
+// YENİ SÜRÜM PENCERESİ: Google Play'de yeni sürüm varsa Android tarafı window.appUpdateAvailable'ı çağırır.
+let updateRequired=false;
+window.appUpdateAvailable=function(versionCode,current,required){
+  const d=$('updateDialog');if(!d)return;
+  updateRequired=!!required;
+  $('updCurrent').textContent=current?'Kullandığın sürüm '+current:'';
+  $('updTitle').textContent=required?'Güncelleme gerekli':'Yeni sürüm hazır';
+  $('updText').textContent=required
+    ?'Bu sürüm artık desteklenmiyor. Devam etmek için Ölçü Defteri\'ni güncelle; projelerin ve ölçülerin olduğu gibi kalır.'
+    :'Ölçü Defteri\'nin yeni sürümü Google Play\'de. Güncellemek bir dakikadan kısa sürer; projelerin ve ölçülerin olduğu gibi kalır.';
+  $('updLater').classList.toggle('hide',updateRequired);
+  d.classList.remove('hide');document.body?.classList?.add('paywallOpen');
 };
-window.appUpdateReady=function(){
-  const bar=$('updateBar');if(!bar)return;
-  $('updateTitle').textContent='Yeni sürüm hazır';$('updateText').textContent='Kurmak için yeniden başlat; verilerin silinmez.';
-  $('updateRestart').classList.remove('hide');bar.classList.remove('hide');
-};
-$('updateRestart')?.addEventListener('click',()=>{try{save()}catch(_){}try{AndroidUpdate.complete()}catch(_){}});
+function closeUpdateDialog(){const d=$('updateDialog');if(!d||d.classList.contains('hide'))return false;if(updateRequired)return true;d.classList.add('hide');document.body?.classList?.remove('paywallOpen');try{AndroidUpdate.later()}catch(_){}return true}
+$('updNow')?.addEventListener('click',()=>{try{save()}catch(_){}try{AndroidUpdate.start()}catch(_){}if(!updateRequired){$('updateDialog').classList.add('hide');document.body?.classList?.remove('paywallOpen')}});
+$('updLater')?.addEventListener('click',closeUpdateDialog);
 // PRO SINIRLARI
 // Ücretsiz: 3 proje, ölçü/defter/not/iş/hesap makinesi, ölçü raporu.
 // Pro: sınırsız proje, teklif (PDF/Excel/paylaşım), dönemsel hakediş, asistan, logo, reklamsız.
