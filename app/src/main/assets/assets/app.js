@@ -1028,9 +1028,9 @@ window.appUpdateAvailable=function(versionCode,current,required){
   const d=$('updateDialog');if(!d)return;
   updateRequired=!!required;
   $('updCurrent').textContent=current?'Kullandığın sürüm '+current:'';
-  $('updTitle').textContent=required?'Güncelleme gerekli':'Yeni sürüm hazır';
+  $('updTitle').textContent=required?'Önemli güncelleme':'Yeni sürüm hazır';
   $('updText').textContent=required
-    ?'Bu sürüm artık desteklenmiyor. Devam etmek için Ölçü Defteri\'ni güncelle; projelerin ve ölçülerin olduğu gibi kalır.'
+    ?'Bu güncelleme önemli düzeltmeler içeriyor. Devam etmek için Ölçü Defteri\'ni güncelle; projelerin ve ölçülerin olduğu gibi kalır.'
     :'Ölçü Defteri\'nin yeni sürümü Google Play\'de. Güncellemek bir dakikadan kısa sürer; projelerin ve ölçülerin olduğu gibi kalır.';
   $('updLater').classList.toggle('hide',updateRequired);
   d.classList.remove('hide');document.body?.classList?.add('paywallOpen');

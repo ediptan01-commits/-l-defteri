@@ -1,7 +1,7 @@
 Ölçü Defteri 2.9.7 (versionCode 90)
 - Yeni sürüm penceresi: Google Play'de yeni sürüm varsa açılışta uygulamanın kendi tasarımında "Yeni sürüm hazır" penceresi çıkar.
   "Güncelle" Play'in uygulama içi güncelleme ekranını açar (olmazsa Play Store sayfasını); "Daha sonra" 48 saat tekrar sormaz.
-- Yeni sürüm 5 gündür yayındaysa ya da Play'e yüksek öncelikle (4-5) gönderildiyse pencere "Güncelleme gerekli" olur, "Daha sonra" çıkmaz.
+- Yeni sürüm 5 gündür yayındaysa ya da Play'e yüksek öncelikle (4-5) gönderildiyse pencere "Önemli güncelleme" olur, "Daha sonra" çıkmaz.
 - Yalnızca Play Store'dan yüklenen uygulamada çalışır; ilk pencere 2.9.7'den sonraki sürüm yayınlandığında görülür.
 
 Ölçü Defteri 2.9.6 (versionCode 89)
