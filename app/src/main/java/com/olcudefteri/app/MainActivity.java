@@ -25,6 +25,10 @@ import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.ads.mediation.admob.AdMobAdapter;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 import android.graphics.Color;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
@@ -75,6 +79,11 @@ public class MainActivity extends Activity {
     private int contentTransitionsSinceInterstitial = 0;
     private boolean interstitialShowing = false;
     private boolean mobileAdsInitialized = false;
+    // Reklam onayı (Google UMP): onay durumu öğrenilmeden reklam istenmez.
+    private ConsentInformation consentInformation;
+    private boolean adsFlowStarted = false;
+    private boolean mobileAdsStarting = false;
+    private boolean nonPersonalizedOnly = false;
     private boolean printScreenOpen = false;
     private ValueCallback<Uri[]> fileCallback;
     private Uri pendingCameraUri;
@@ -200,9 +209,10 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (bannerAdView != null) {
                         bannerAdView.setVisibility(pro ? View.GONE : View.VISIBLE);
-                        if (!pro && mobileAdsInitialized) bannerAdView.loadAd(new AdRequest.Builder().build());
+                        if (!pro && mobileAdsInitialized) bannerAdView.loadAd(buildAdRequest());
                         applyBottomLayout();
                     }
+                    if (!pro) startAdsFlow();
                 });
             }
             @Override public void onError(String message) { sendJs("window.billingError && window.billingError(" + JSONObject.quote(message) + ")"); }
@@ -213,14 +223,8 @@ public class MainActivity extends Activity {
             sendJs("window.appUpdateAvailable && window.appUpdateAvailable(" + versionCode + "," + JSONObject.quote(current) + ")"));
         updateHelper.checkSoon();
         setContentView(root);
-        MobileAds.initialize(this, initializationStatus -> runOnUiThread(() -> {
-            mobileAdsInitialized = true;
-            if (bannerAdView != null && (billingManager == null || !billingManager.isProEntitled())) {
-                bannerAdView.setVisibility(View.VISIBLE);
-                bannerAdView.loadAd(new AdRequest.Builder().build());
-            }
-            loadInterstitialAd();
-        }));
+        // Pro kullanıcıda reklam yok: onay formu da reklam SDK'sı da başlatılmaz.
+        if (!billingManager.isProEntitled()) startAdsFlow();
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
@@ -233,6 +237,16 @@ public class MainActivity extends Activity {
 
 
     public class AdsBridge {
+        @JavascriptInterface public boolean privacyOptionsRequired() { return MainActivity.this.privacyOptionsRequired(); }
+        @JavascriptInterface public void showPrivacyOptions() {
+            runOnUiThread(() -> {
+                if (!MainActivity.this.privacyOptionsRequired()) return;
+                UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, formError -> {
+                    initializeAdsIfAllowed();
+                    notifyPrivacyOptions();
+                });
+            });
+        }
         @JavascriptInterface public void onContentTransition() {
             runOnUiThread(() -> {
                 if (billingManager != null && billingManager.isProEntitled()) {
@@ -775,8 +789,68 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Önce Google onay durumu öğrenilir (gereken ülkelerde form gösterilir), sonra reklamlar başlar. */
+    private void startAdsFlow() {
+        if (adsFlowStarted) return;
+        adsFlowStarted = true;
+        consentInformation = UserMessagingPlatform.getConsentInformation(this);
+        consentInformation.requestConsentInfoUpdate(this, new ConsentRequestParameters.Builder().build(),
+                () -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, formError -> {
+                        initializeAdsIfAllowed();
+                        notifyPrivacyOptions();
+                    });
+                },
+                requestError -> {
+                    // Onay durumu alınamadı (ör. AdMob'da mesaj tanımlı değil): yalnızca kişiselleştirilmemiş reklam iste.
+                    if (!consentInformation.canRequestAds()) {
+                        nonPersonalizedOnly = true;
+                        initializeAds();
+                    } else initializeAdsIfAllowed();
+                    notifyPrivacyOptions();
+                });
+        // Önceki oturumda onay verildiyse form beklenmeden başlanabilir.
+        initializeAdsIfAllowed();
+    }
+
+    private void initializeAdsIfAllowed() {
+        if (consentInformation != null && consentInformation.canRequestAds()) initializeAds();
+    }
+
+    private void initializeAds() {
+        if (mobileAdsStarting || isFinishing() || isDestroyed()) return;
+        mobileAdsStarting = true;
+        MobileAds.initialize(this, initializationStatus -> runOnUiThread(() -> {
+            mobileAdsInitialized = true;
+            if (bannerAdView == null || (billingManager != null && billingManager.isProEntitled())) return;
+            bannerAdView.setVisibility(View.VISIBLE);
+            bannerAdView.loadAd(buildAdRequest());
+            loadInterstitialAd();
+        }));
+    }
+
+    private AdRequest buildAdRequest() {
+        AdRequest.Builder builder = new AdRequest.Builder();
+        if (nonPersonalizedOnly) {
+            Bundle extras = new Bundle();
+            extras.putString("npa", "1");
+            builder.addNetworkExtrasBundle(AdMobAdapter.class, extras);
+        }
+        return builder.build();
+    }
+
+    private boolean privacyOptionsRequired() {
+        return consentInformation != null && consentInformation.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+    }
+
+    private void notifyPrivacyOptions() {
+        sendJs("window.adPrivacyOptions && window.adPrivacyOptions(" + privacyOptionsRequired() + ")");
+    }
+
     private void loadInterstitialAd() {
-        AdRequest request = new AdRequest.Builder().build();
+        AdRequest request = buildAdRequest();
         InterstitialAd.load(this, "ca-app-pub-5866785474078079/5027021340", request,
                 new InterstitialAdLoadCallback() {
                     @Override public void onAdLoaded(InterstitialAd ad) {

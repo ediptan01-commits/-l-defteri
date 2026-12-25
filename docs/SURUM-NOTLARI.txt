@@ -1,3 +1,10 @@
+Ölçü Defteri 2.9.8 (versionCode 91)
+- Reklam onayı: Google'ın onay formu (UMP 4.0.0) eklendi. Onay durumu öğrenilmeden reklam istenmez; durum alınamazsa yalnızca kişiselleştirilmemiş reklam istenir.
+  Formun görünmesi için AdMob > Gizlilik ve mesajlaşma bölümünde bu uygulama için bir mesaj yayımlanmış olmalıdır.
+- Pro kullanıcıda reklam SDK'sı ve onay formu başlatılmaz.
+- Hesap ekranı: "Gizlilik politikası" düğmesi, gereken ülkelerde "Reklam tercihleri" düğmesi ve girişte bulut saklama açıklaması.
+- Gizlilik politikası yenilendi (reklam, mikrofon, müşteri bilgileri, yurt dışı aktarım, KVKK hakları).
+
 Ölçü Defteri 2.9.7 (versionCode 90)
 - Yeni sürüm penceresi: Google Play'de yeni sürüm varsa açılışta uygulamanın kendi tasarımında "Yeni sürüm hazır" penceresi çıkar.
   "Güncelle" Play'in uygulama içi güncelleme ekranını açar (olmazsa Play Store sayfasını); "Daha sonra" 48 saat tekrar sormaz.

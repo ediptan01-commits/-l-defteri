@@ -294,9 +294,20 @@ async function deleteAccount(){
   }
 }
 
+const PRIVACY_POLICY_URL='https://ediptan01-commits.github.io/-l-defteri/privacy-policy.html';
+function openPrivacyPolicy(){
+  try{if(window.AndroidAuth?.openExternal){AndroidAuth.openExternal(PRIVACY_POLICY_URL);return;}}catch(_){}
+  window.open(PRIVACY_POLICY_URL,'_blank');
+}
+// Reklam tercihleri düğmesi yalnızca Google'ın onay formunun gerektiği ülkelerde görünür (Android tarafı çağırır).
+window.adPrivacyOptions=function(required){document.getElementById('adPrivacyBtn')?.classList.toggle('hide',!required);};
+
 document.addEventListener('DOMContentLoaded',async()=>{
   await loadAuthConfig();
   const google=document.getElementById('googleBtn'); if(google){google.type='button';google.onclick=googleLogin;}
+  document.getElementById('privacyPolicyBtn')?.addEventListener('click',openPrivacyPolicy);
+  document.getElementById('adPrivacyBtn')?.addEventListener('click',()=>{try{window.AndroidAds?.showPrivacyOptions?.();}catch(_){}});
+  try{window.adPrivacyOptions(!!window.AndroidAds?.privacyOptionsRequired?.());}catch(_){}
   document.getElementById('syncBtn')?.addEventListener('click',syncData);
   document.getElementById('logoutBtn')?.addEventListener('click',()=>{saveAuthSession(null);authMsg('Çıkış yapıldı.');show('welcome');});
   document.getElementById('deleteAccountBtn')?.addEventListener('click',deleteAccount);
