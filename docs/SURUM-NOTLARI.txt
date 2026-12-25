@@ -3,7 +3,8 @@
   Formun görünmesi için AdMob > Gizlilik ve mesajlaşma bölümünde bu uygulama için bir mesaj yayımlanmış olmalıdır.
 - Pro kullanıcıda reklam SDK'sı ve onay formu başlatılmaz.
 - Hesap ekranı: "Gizlilik politikası" düğmesi, gereken ülkelerde "Reklam tercihleri" düğmesi ve girişte bulut saklama açıklaması.
-- Gizlilik politikası yenilendi (reklam, mikrofon, müşteri bilgileri, yurt dışı aktarım, KVKK hakları).
+- Giriş ekranındaki yanlış bilgi düzeltildi: fotoğraflar hesaba eşitlenmez, telefonda kalır; taşımak için yedek alınır.
+- Gizlilik politikası yenilendi (reklam, mikrofon, müşteri bilgileri, vergi no ve IBAN, yurt dışı aktarım, KVKK hakları).
 
 Ölçü Defteri 2.9.7 (versionCode 90)
 - Yeni sürüm penceresi: Google Play'de yeni sürüm varsa açılışta uygulamanın kendi tasarımında "Yeni sürüm hazır" penceresi çıkar.
