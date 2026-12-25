@@ -1,6 +1,7 @@
 Ölçü Defteri 2.9.8 (versionCode 91)
 - Reklam onayı: Google'ın onay formu (UMP 4.0.0) eklendi. Onay durumu öğrenilmeden reklam istenmez; durum alınamazsa yalnızca kişiselleştirilmemiş reklam istenir.
   Formun görünmesi için AdMob > Gizlilik ve mesajlaşma bölümünde bu uygulama için bir mesaj yayımlanmış olmalıdır.
+- Onay formunun gösterilmediği ülkelerde (Türkiye dahil) yalnızca kişiselleştirilmemiş reklam istenir.
 - Pro kullanıcıda reklam SDK'sı ve onay formu başlatılmaz.
 - Hesap ekranı: "Gizlilik politikası" düğmesi, gereken ülkelerde "Reklam tercihleri" düğmesi ve girişte bulut saklama açıklaması.
 - Giriş ekranındaki yanlış bilgi düzeltildi: fotoğraflar hesaba eşitlenmez, telefonda kalır; taşımak için yedek alınır.

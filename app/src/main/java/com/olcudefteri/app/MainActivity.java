@@ -830,9 +830,18 @@ public class MainActivity extends Activity {
         }));
     }
 
+    /**
+     * Kişiselleştirilmiş reklam yalnızca kullanıcı Google'ın onay formunu yanıtladıysa istenebilir (tercihi SDK uygular).
+     * Formun gösterilmediği ülkelerde (Türkiye dahil) açık rıza alınmadığı için yalnızca kişiselleştirilmemiş reklam istenir.
+     */
+    private boolean personalizedAdsAllowed() {
+        return !nonPersonalizedOnly && consentInformation != null
+                && consentInformation.getConsentStatus() == ConsentInformation.ConsentStatus.OBTAINED;
+    }
+
     private AdRequest buildAdRequest() {
         AdRequest.Builder builder = new AdRequest.Builder();
-        if (nonPersonalizedOnly) {
+        if (!personalizedAdsAllowed()) {
             Bundle extras = new Bundle();
             extras.putString("npa", "1");
             builder.addNetworkExtrasBundle(AdMobAdapter.class, extras);
