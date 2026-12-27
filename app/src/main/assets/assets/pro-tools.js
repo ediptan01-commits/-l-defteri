@@ -58,7 +58,7 @@
   function company() { data.company = data.company && typeof data.company === 'object' ? data.company : {}; return data.company; }
   function renderCompany() {
     const c = company();
-    [['coName', 'name'], ['coPhone', 'phone'], ['coAddress', 'address'], ['coTax', 'tax'], ['coIban', 'iban']].forEach(([id, k]) => { if ($(id)) $(id).value = c[k] || ''; });
+    [['coName', 'name'], ['coPhone', 'phone'], ['coAddress', 'address']].forEach(([id, k]) => { if ($(id)) $(id).value = c[k] || ''; });
     const pv = $('coLogoPreview'); if (pv && window.isProUser !== true && c.logo) pv.dataset.note = 'Logo belgelerde Pro ile görünür.'; if (pv) pv.innerHTML = c.logo && window.PhotoStore?.isImageDataUrl(c.logo) ? `<img src="${c.logo}" alt="Logo"> <button type="button" class="miniBtn" id="coLogoDel">Logoyu kaldır</button>` : '';
     $('coLogoDel') && ($('coLogoDel').onclick = () => { delete company().logo; save(); renderCompany(); });
   }
@@ -75,7 +75,7 @@
   });
   $('saveCompany') && ($('saveCompany').onclick = () => {
     const c = company();
-    c.name = $('coName').value.trim(); c.phone = $('coPhone').value.trim(); c.address = $('coAddress').value.trim(); c.tax = $('coTax').value.trim(); c.iban = $('coIban').value.trim();
+    c.name = $('coName').value.trim(); c.phone = $('coPhone').value.trim(); c.address = $('coAddress').value.trim(); delete c.tax; delete c.iban;
     if (save()) alert('Firma bilgileri kaydedildi.');
   });
 
@@ -181,12 +181,12 @@ table.sum{margin:12px 0 0 auto;border-collapse:collapse;min-width:300px}table.su
 .note{margin-top:14px;font-size:9pt;color:#374151}.sign{display:flex;gap:30px;margin-top:40px}.sign div{flex:1;border-top:1px solid #9ca3af;padding-top:6px;text-align:center;font-size:9pt;color:#4b5563}
 thead{display:table-header-group}.brand{margin-top:28px;text-align:center;color:#9CA3AF;font-size:8.5pt}tr{page-break-inside:avoid}
 </style></head><body>
-<div class="head"><div class="co">${logo}<b>${esc(c.name || 'Ölçü Defteri')}</b>${c.phone ? `<div>Tel: ${esc(c.phone)}</div>` : ''}${c.address ? `<div>${esc(c.address)}</div>` : ''}${c.tax ? `<div>${esc(c.tax)}</div>` : ''}</div>
+<div class="head"><div class="co">${logo}<b>${esc(c.name || 'Ölçü Defteri')}</b>${c.phone ? `<div>Tel: ${esc(c.phone)}</div>` : ''}${c.address ? `<div>${esc(c.address)}</div>` : ''}</div>
 <div class="meta"><h1>${title}</h1><div>Tarih: ${esc(date)}</div><div>Proje: ${esc(p.name)}</div></div></div>
 <div class="boxes"><div class="box"><h3>Müşteri</h3><div><b>${esc(cust.name || '-')}</b></div>${cust.phone ? `<div>${esc(cust.phone)}</div>` : ''}${cust.address ? `<div>${esc(cust.address)}</div>` : ''}</div>${cust.desc ? `<div class="box"><h3>Açıklama</h3><div>${esc(cust.desc)}</div></div>` : ''}</div>
 <table class="items"><thead><tr><th>#</th><th>İş kalemi / konum</th><th>Hesap</th><th>Miktar</th><th>Birim</th><th>Birim fiyat</th><th>Tutar</th></tr></thead><tbody>${body}</tbody></table>
 <table class="sum">${sum}</table>
-${c.iban ? `<div class="note"><b>IBAN:</b> ${esc(c.iban)}</div>` : ''}
+
 ${isHk ? '' : '<div class="note">Bu teklif düzenlendiği tarihten itibaren 15 gün geçerlidir. Miktarlar yerinde alınan ölçülere göre hesaplanmıştır.</div>'}
 <div class="sign"><div>Hazırlayan<br>${esc(c.name || '')}</div><div>Onaylayan<br>${esc(cust.name || '')}</div></div>
 ${pro ? '' : '<div class="brand">Ölçü Defteri ile hazırlandı</div>'}

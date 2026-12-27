@@ -1,3 +1,8 @@
+Ölçü Defteri 2.9.9 (versionCode 92)
+- Firma bilgilerinden "Vergi dairesi / no" ve "IBAN" alanları kaldırıldı; teklif ve hakediş belgelerinde de artık gösterilmez.
+- Önceki sürümlerde girilmiş vergi no ve IBAN, uygulama açılınca cihazdan, bir sonraki eşitlemede buluttan silinir. Firma adı, telefon, adres ve logo korunur.
+- Gizlilik politikası ve giriş ekranındaki açıklama buna göre güncellendi.
+
 Ölçü Defteri 2.9.8 (versionCode 91)
 - Reklam onayı: Google'ın onay formu (UMP 4.0.0) eklendi. Onay durumu öğrenilmeden reklam istenmez; durum alınamazsa yalnızca kişiselleştirilmemiş reklam istenir.
   Formun görünmesi için AdMob > Gizlilik ve mesajlaşma bölümünde bu uygulama için bir mesaj yayımlanmış olmalıdır.
